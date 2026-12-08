@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Size Chart Manager | SizeOnce</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0A0A0A">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="/sizing-charts.js" defer></script>
+  <script src="/pages.js" defer></script>
+  <script src="/admin-charts.js" defer></script>
+</head>
+<body class="bg-black text-white antialiased">
+  <header class="site-header" id="site-header">
+    <div class="header-container">
+      <a href="/" class="brand-logo" aria-label="SizeOnce Home">
+        <svg class="logo-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 3L3 7L7 9L7 21H17L17 9L21 7L18 3H14C14 4.5 13 5.5 12 5.5C11 5.5 10 4.5 10 3H6Z"/>
+        </svg>
+        <span class="logo-text">SIZE<span class="logo-bold">ONCE</span></span>
+        <span class="logo-pill">ADMIN</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Main Navigation">
+        <a href="/clothing-size-calculator" class="nav-link">Fit Finder</a>
+        <a href="/international-size-converter" class="nav-link">Size Converter</a>
+        <a href="/how-it-works" class="nav-link">How It Works</a>
+        <a href="/for-fashion-brands" class="nav-link">For Brands</a>
+        <a href="/faq" class="nav-link">FAQ</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="admin-logout-btn" class="btn-cloud-sync" hidden>Sign Out</button>
+        <a href="/clothing-size-calculator" class="btn-primary-sm">Back to Fit Finder</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="seo-hero-section">
+      <div class="section-container">
+        <span class="micro-label">AUTHORIZED DATASET MANAGEMENT</span>
+        <h1 class="seo-hero-title">Admin Size Chart &amp; Brand Mapping Console</h1>
+        <p class="seo-hero-lead" id="admin-auth-status">Checking authorization...</p>
+      </div>
+    </section>
+
+    <section class="section" id="admin-auth-gate">
+      <div class="section-container">
+        <div class="seo-grid-2" style="max-width: 960px; margin: 0 auto; align-items: start;">
+          <div class="card seo-card">
+            <span class="micro-label">STEP 1 • SUPABASE CONNECTION</span>
+            <h2>Connect Project Credentials</h2>
+            <p>Required if connecting on a new browser origin (e.g. <code>127.0.0.1</code> vs <code>localhost</code>).</p>
+            <form id="admin-sb-form" class="supabase-config-form">
+              <div class="calc-field">
+                <label for="admin-sb-url">Project URL</label>
+                <input type="url" id="admin-sb-url" class="supabase-input" placeholder="https://wcrelgjlifcqgmzjeqpp.supabase.co" required>
+              </div>
+              <div class="calc-field">
+                <label for="admin-sb-key">Anon Public Key</label>
+                <input type="text" id="admin-sb-key" class="supabase-input" placeholder="eyJhbGciOi..." required>
+              </div>
+              <button type="submit" class="preset-btn" style="align-self: flex-start;">Save Connection</button>
+            </form>
+          </div>
+
+          <div class="card seo-card">
+            <span class="micro-label">STEP 2 • ADMINISTRATOR SIGN-IN</span>
+            <h2>Sign in with an Admin Account</h2>
+            <p>Only authenticated users listed in PostgreSQL <code>public.admin_users</code> are permitted to publish, edit, enable/disable, or delete size charts.</p>
+            <form id="admin-login-form" class="supabase-config-form">
+              <div class="calc-field">
+                <label for="admin-email">Admin Email</label>
+                <input type="email" id="admin-email" class="calc-input" placeholder="shaikjasim412@gmail.com" required>
+              </div>
+              <div class="calc-field">
+                <label for="admin-password">Password</label>
+                <input type="password" id="admin-password" class="calc-input" required>
+              </div>
+              <button type="submit" class="btn-cta-submit">Sign In as Admin</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="admin-workspace" hidden>
+      <div class="section-container">
+        <div class="seo-grid-2" style="align-items: start;">
+          <div class="card seo-card">
+            <span class="micro-label">CREATE OR EDIT BRAND CHART</span>
+            <h2>Size Chart Editor (Validated Before Publish)</h2>
+            <form id="admin-chart-form" class="supabase-config-form">
+              <div class="calc-field">
+                <label for="admin-brand-name">Brand Name</label>
+                <input type="text" id="admin-brand-name" class="calc-input" placeholder="e.g. Custom Brand Tailored" required>
+              </div>
+              <div class="calc-form-grid">
+                <div class="calc-field">
+                  <label for="admin-gender">Gender</label>
+                  <select id="admin-gender" class="calc-select">
+                    <option value="men">Men</option>
+                    <option value="women">Women</option>
+                    <option value="unisex">Unisex</option>
+                  </select>
+                </div>
+                <div class="calc-field">
+                  <label for="admin-category">Clothing Category</label>
+                  <select id="admin-category" class="calc-select"></select>
+                </div>
+              </div>
+              <div class="calc-field">
+                <label for="admin-source-notes">Documented Source / Tech Pack Notes</label>
+                <input type="text" id="admin-source-notes" class="calc-input" placeholder="e.g. Official Brand FW26 Garment Spec" required>
+              </div>
+              <label style="display:flex; align-items:center; gap:8px; font-size:0.875rem;">
+                <input type="checkbox" id="admin-is-active" checked>
+                <span>Chart Enabled (visible in public Fit Finder)</span>
+              </label>
+              <div class="calc-field">
+                <label for="admin-rows-json">Size Rows JSON (cm intervals + IN/US/UK/EU/AU map)</label>
+                <textarea id="admin-rows-json" class="supabase-input" rows="12" required></textarea>
+              </div>
+              <div class="modal-actions-row">
+                <button type="submit" class="btn-cta-submit">Validate &amp; Publish Chart</button>
+                <button type="button" id="admin-reset-btn" class="preset-btn">Reset Form</button>
+              </div>
+              <div id="admin-form-feedback" class="form-helper" role="alert"></div>
+            </form>
+          </div>
+
+          <div class="card seo-card">
+            <span class="micro-label">PUBLISHED &amp; DRAFT BRAND CHARTS</span>
+            <h2>Active Database Charts</h2>
+            <div id="admin-charts-list" class="ff-saved-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

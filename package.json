@@ -4,7 +4,8 @@
   "description": "SizeOnce — Universal Size Profile marketing website and interactive sizing engine demo",
   "scripts": {
     "dev": "node server.js",
-    "test": "node test-check.js"
+    "test": "node test-check.js",
+    "test:all": "node test-check.js && node test-seo.js && node test-calculator.js"
   },
   "keywords": [
     "sizing",

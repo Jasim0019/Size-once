@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SizeOnce for Fashion Brands — B2B Size Recommendation Engine</title>
+  <meta name="description" content="Explore how apparel labels and e-commerce storefronts can integrate SizeOnce size recommendation technology to reduce size guesswork across global markets.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#0A0A0A">
+  <link rel="canonical" href="https://size-once-1gqv.vercel.app/for-fashion-brands">
+  <link rel="alternate" hreflang="en" href="https://size-once-1gqv.vercel.app/for-fashion-brands">
+  <link rel="alternate" hreflang="x-default" href="https://size-once-1gqv.vercel.app/for-fashion-brands">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SizeOnce">
+  <meta property="og:title" content="SizeOnce for Fashion Brands — B2B Size Recommendation Engine">
+  <meta property="og:description" content="Pattern-aware size guidance designed for global fashion e-commerce storefronts in India, US, UK, Canada, Australia, and Europe.">
+  <meta property="og:url" content="https://size-once-1gqv.vercel.app/for-fashion-brands">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="en_IN">
+  <meta property="og:locale:alternate" content="en_GB">
+  <meta property="og:locale:alternate" content="en_CA">
+  <meta property="og:locale:alternate" content="en_AU">
+
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="SizeOnce for Fashion Brands — B2B Size Recommendation">
+  <meta name="twitter:description" content="Integrate universal body measurement translation directly on your apparel product detail pages.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="/pages.js" defer></script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://size-once-1gqv.vercel.app/#organization",
+        "name": "SizeOnce",
+        "url": "https://size-once-1gqv.vercel.app/"
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://size-once-1gqv.vercel.app/for-fashion-brands#webpage",
+        "url": "https://size-once-1gqv.vercel.app/for-fashion-brands",
+        "name": "SizeOnce for Fashion Brands — B2B Size Recommendation Engine",
+        "description": "B2B apparel sizing integration overview for fashion brands, pattern calibration, and storefront PDP widgets.",
+        "isPartOf": {
+          "@id": "https://size-once-1gqv.vercel.app/#website"
+        },
+        "inLanguage": "en"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://size-once-1gqv.vercel.app/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "For Fashion Brands",
+            "item": "https://size-once-1gqv.vercel.app/for-fashion-brands"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body class="bg-black text-white antialiased">
+  <header class="site-header" id="site-header">
+    <div class="header-container">
+      <a href="/" class="brand-logo" aria-label="SizeOnce Home">
+        <svg class="logo-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 3L3 7L7 9L7 21H17L17 9L21 7L18 3H14C14 4.5 13 5.5 12 5.5C11 5.5 10 4.5 10 3H6Z"/>
+        </svg>
+        <span class="logo-text">SIZE<span class="logo-bold">ONCE</span></span>
+        <span class="logo-pill">B2B ENGINE</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Main Navigation">
+        <a href="/#interactive-demo" class="nav-link">Live Demo</a>
+        <a href="/clothing-size-calculator" class="nav-link">Size Calculator</a>
+        <a href="/international-size-converter" class="nav-link">Size Converter</a>
+        <a href="/how-it-works" class="nav-link">How It Works</a>
+        <a href="/for-fashion-brands" class="nav-link is-active" aria-current="page">For Brands</a>
+        <a href="/faq" class="nav-link">FAQ</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="#brand-inquiry" class="btn-primary-sm desktop-only-cta">Request Demo</a>
+        <button type="button" class="mobile-menu-btn" id="mobile-menu-toggle" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="Toggle navigation menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <nav class="mobile-nav-drawer" id="mobile-nav-drawer" aria-label="Mobile Navigation" hidden>
+      <a href="/" class="mobile-nav-link">Home &amp; Live Engine</a>
+      <a href="/clothing-size-calculator" class="mobile-nav-link">Clothing Size Calculator</a>
+      <a href="/international-size-converter" class="mobile-nav-link">International Size Converter</a>
+      <a href="/how-it-works" class="mobile-nav-link">How SizeOnce Works</a>
+      <a href="/for-fashion-brands" class="mobile-nav-link is-active">For Fashion Brands</a>
+      <a href="/faq" class="mobile-nav-link">Sizing FAQ</a>
+      <a href="#brand-inquiry" class="mobile-nav-cta">Request B2B Integration Demo</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="seo-hero-section">
+      <div class="section-container">
+        <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span aria-hidden="true">/</span>
+          <span>For Fashion Brands</span>
+        </nav>
+
+        <span class="micro-label">B2B FASHION-TECH PLATFORM</span>
+        <h1 class="seo-hero-title">Turn your garment size charts into automated buyer confidence.</h1>
+        <p class="seo-hero-lead">
+          Cross-border fashion labels lose conversions and absorb reverse-logistics costs whenever shoppers hesitate between sizes. SizeOnce translates your brand's cut tolerances directly for shoppers using their universal profile.
+        </p>
+
+        <div class="seo-hero-actions">
+          <a href="#brand-inquiry" class="btn-hero-cta">Request Business Demo</a>
+          <a href="/#product-page-mock" class="btn-secondary-outline">Preview PDP Widget &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-container">
+        <div class="section-header">
+          <span class="micro-label">MERCHANT VALUE PROPOSITION</span>
+          <h2 class="section-title">BUILT FOR MODERN APPAREL COMMERCE</h2>
+          <p class="section-subtitle">
+            Brands license the recommendation layer while end consumers access fit guidance at zero cost — aligning incentives around lower return friction.
+          </p>
+        </div>
+
+        <div class="seo-grid-3">
+          <article class="card seo-card reveal">
+            <span class="micro-label">CAPABILITY 01</span>
+            <h3>Reduce Size Bracketing</h3>
+            <p>
+              When shoppers lack confidence in how a European, Asian, or American cut fits their chest and shoulders, many order two or three sizes intending to return the extras. Clear size-matching guidance helps shoppers select one confident size first.
+            </p>
+          </article>
+
+          <article class="card seo-card reveal">
+            <span class="micro-label">CAPABILITY 02</span>
+            <h3>Preserve Your Cut Identity</h3>
+            <p>
+              SizeOnce does not force brands into uniform vanity templates. Whether your label uses tailored slim shirting, athletic compression, or relaxed boxy blocks, grading tolerances stay true to your tech packs.
+            </p>
+          </article>
+
+          <article class="card seo-card reveal">
+            <span class="micro-label">CAPABILITY 03</span>
+            <h3>Global Metric Translation</h3>
+            <p>
+              Sell across India, the US, UK, Canada, Australia, and Europe seamlessly without confusing shoppers with separate conversion tables. Measurements normalize cleanly across centimeters and inches.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-container">
+        <div class="section-header">
+          <span class="micro-label">INTEGRATION ARCHITECTURE</span>
+          <h2 class="section-title">HOW BRAND INTEGRATIONS WORK</h2>
+          <p class="section-subtitle">
+            Designed as a lightweight overlay that fits cleanly alongside existing e-commerce checkout stacks without bloated scripts.
+          </p>
+        </div>
+
+        <div class="seo-grid-2">
+          <article class="card seo-card reveal">
+            <span class="micro-label">OPTION A • PRODUCT PAGE EMBED</span>
+            <h3>Lightweight Storefront Widget</h3>
+            <p>
+              Embeds directly inside your existing product buy box above "Add to Bag" — displaying the shopper's recommended size without intrusive popups or visual clutter.
+            </p>
+            <ul class="seo-list">
+              <li>Adapts to dark or light storefront themes cleanly.</li>
+              <li>Highlights size pills dynamically once the shopper enters measurements.</li>
+            </ul>
+          </article>
+
+          <article class="card seo-card reveal">
+            <span class="micro-label">OPTION B • HEADLESS &amp; CUSTOM API</span>
+            <h3>Custom Ecommerce Workflows</h3>
+            <p>
+              Structured pattern-block rules map shopper chest, waist, shoulder, and height values against collection-level tolerances for custom React, Shopify, or headless storefronts.
+            </p>
+            <ul class="seo-list">
+              <li>Separate grading logic supported per garment category (tailored vs oversized).</li>
+              <li>Free to explore via the interactive <a href="/#product-page-mock" style="text-decoration: underline;">PDP mock experience</a>.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="brand-inquiry">
+      <div class="section-container">
+        <div class="card cta-form-card reveal" style="max-width: 740px; margin: 0 auto;">
+          <div class="form-header">
+            <div class="form-badge">B2B INTEGRATION INQUIRY</div>
+            <h2 class="form-title">For fashion brands: request a sandbox walkthrough</h2>
+            <p class="form-desc">
+              Share your work email and label name to explore pattern-block mapping for your catalog.
+            </p>
+          </div>
+
+          <form id="subpage-brand-demo-form" class="cta-email-form">
+            <div class="calc-form-grid">
+              <div class="calc-field">
+                <label for="subpage-brand-email">Work Email</label>
+                <input type="email" id="subpage-brand-email" class="email-input" placeholder="team@yourfashionlabel.com" required>
+              </div>
+              <div class="calc-field">
+                <label for="subpage-brand-company">Brand / Storefront Name (Optional)</label>
+                <input type="text" id="subpage-brand-company" class="email-input" placeholder="e.g. Atelier Studio">
+              </div>
+            </div>
+            <div style="margin-top: 8px;">
+              <button type="submit" class="btn-cta-submit">Request B2B Walkthrough</button>
+            </div>
+            <div class="form-feedback" id="subpage-brand-feedback" role="alert"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-container">
+      <div class="footer-top-row">
+        <div class="footer-brand">
+          <div class="footer-logo">
+            <svg class="logo-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M6 3L3 7L7 9L7 21H17L17 9L21 7L18 3H14C14 4.5 13 5.5 12 5.5C11 5.5 10 4.5 10 3H6Z"/>
+            </svg>
+            <span class="logo-text">SIZE<span class="logo-bold">ONCE</span></span>
+          </div>
+          <p class="footer-brand-bio">
+            The Universal Size Profile protocol for modern apparel commerce. One profile, frictionless fitting.
+          </p>
+        </div>
+
+        <div class="footer-links-group">
+          <div class="link-col">
+            <span class="micro-label">PLATFORM</span>
+            <a href="/">Home</a>
+            <a href="/#universal-profile">Universal Size Profile</a>
+            <a href="/#interactive-demo">Interactive Demo</a>
+            <a href="/#matching-engine">Matching Engine</a>
+          </div>
+          <div class="link-col">
+            <span class="micro-label">GLOBAL GUIDES</span>
+            <a href="/clothing-size-calculator">Clothing Size Calculator</a>
+            <a href="/international-size-converter">International Size Converter</a>
+            <a href="/how-it-works">How It Works</a>
+            <a href="/for-fashion-brands">For Fashion Brands</a>
+            <a href="/faq">Sizing FAQ</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom-bar">
+        <div class="footer-origin">
+          <span class="flag-icon">Built in India 🇮🇳</span>
+          <span class="separator">•</span>
+          <span class="copyright">&copy; 2026 SizeOnce Technologies. All rights reserved.</span>
+        </div>
+        <div class="footer-disclaimer">
+          Integration concepts describe product capabilities; no existing external brand partnerships implied.
+        </div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

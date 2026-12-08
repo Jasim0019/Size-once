@@ -3,23 +3,89 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SizeOnce — Universal Size Profile for Fashion</title>
-  <meta name="description" content="One body measurement profile. Accurate sizes across every brand. Stop ordering 3 sizes and returning 2.">
+  <title>SizeOnce — Universal Clothing Size Finder &amp; Size Profile for Fashion</title>
+  <meta name="description" content="Create one universal clothing size profile from four body measurements. Compare sizes accurately across global fashion brands in India, the US, UK, Canada, Australia, and Europe.">
+  <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#0A0A0A">
+  <link rel="canonical" href="https://size-once-1gqv.vercel.app/">
+  <link rel="alternate" hreflang="en" href="https://size-once-1gqv.vercel.app/">
+  <link rel="alternate" hreflang="x-default" href="https://size-once-1gqv.vercel.app/">
+
+  <!-- Open Graph / Social Metadata -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SizeOnce">
+  <meta property="og:title" content="SizeOnce — Universal Clothing Size Finder &amp; Size Profile for Fashion">
+  <meta property="og:description" content="One body measurement profile. Accurate sizes across global fashion brands. Stop ordering 3 sizes and returning 2.">
+  <meta property="og:url" content="https://size-once-1gqv.vercel.app/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="en_IN">
+  <meta property="og:locale:alternate" content="en_GB">
+  <meta property="og:locale:alternate" content="en_CA">
+  <meta property="og:locale:alternate" content="en_AU">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SizeOnce — Universal Clothing Size Finder &amp; Size Profile">
+  <meta name="twitter:description" content="Enter your measurements once and translate them across global apparel brands. Built in India for global fashion commerce.">
+
+  <!-- Fonts & Styles -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+
+  <!-- Structured Data (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://size-once-1gqv.vercel.app/#organization",
+        "name": "SizeOnce",
+        "url": "https://size-once-1gqv.vercel.app/",
+        "description": "SizeOnce builds universal clothing size profile and size recommendation technology for fashion brands and global shoppers.",
+        "foundingLocation": {
+          "@type": "Country",
+          "name": "India"
+        }
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://size-once-1gqv.vercel.app/#website",
+        "url": "https://size-once-1gqv.vercel.app/",
+        "name": "SizeOnce — Universal Size Profile for Fashion",
+        "publisher": {
+          "@id": "https://size-once-1gqv.vercel.app/#organization"
+        },
+        "inLanguage": "en"
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://size-once-1gqv.vercel.app/#webpage",
+        "url": "https://size-once-1gqv.vercel.app/",
+        "name": "SizeOnce — Universal Clothing Size Finder & Size Profile for Fashion",
+        "description": "One body measurement profile. Accurate sizes across global fashion brands in India, US, UK, Canada, Australia, and Europe.",
+        "isPartOf": {
+          "@id": "https://size-once-1gqv.vercel.app/#website"
+        },
+        "about": {
+          "@id": "https://size-once-1gqv.vercel.app/#organization"
+        },
+        "inLanguage": "en"
+      }
+    ]
+  }
+  </script>
 </head>
 <body class="bg-black text-white antialiased">
 
   <!-- Header / Navigation -->
   <header class="site-header" id="site-header">
     <div class="header-container">
-      <a href="#hero" class="brand-logo" aria-label="SizeOnce Home">
-        <svg class="logo-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <!-- Stylized minimal tee / sizing mark -->
+      <a href="/" class="brand-logo" aria-label="SizeOnce Home">
+        <svg class="logo-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M6 3L3 7L7 9L7 21H17L17 9L21 7L18 3H14C14 4.5 13 5.5 12 5.5C11 5.5 10 4.5 10 3H6Z"/>
         </svg>
         <span class="logo-text">SIZE<span class="logo-bold">ONCE</span></span>
@@ -27,23 +93,43 @@
       </a>
 
       <nav class="site-nav" aria-label="Main Navigation">
-        <a href="#universal-profile" class="nav-link">Profile</a>
         <a href="#interactive-demo" class="nav-link">Live Demo</a>
-        <a href="#matching-engine" class="nav-link">Engine</a>
-        <a href="#product-page-mock" class="nav-link">Integration</a>
-        <a href="#business-model" class="nav-link">B2B Model</a>
+        <a href="/clothing-size-calculator" class="nav-link">Size Calculator</a>
+        <a href="/international-size-converter" class="nav-link">Size Converter</a>
+        <a href="/how-it-works" class="nav-link">How It Works</a>
+        <a href="/for-fashion-brands" class="nav-link">For Brands</a>
+        <a href="/faq" class="nav-link">FAQ</a>
       </nav>
 
       <div class="header-actions">
         <button type="button" class="btn-cloud-sync" id="btn-open-supabase" title="Connect Supabase Database (shaikjasim412@gmail.com)">
-          <svg class="thin-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+          <svg class="thin-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
             <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
           </svg>
           <span id="supabase-pill-status">Cloud Sync</span>
         </button>
-        <a href="#cta-section" class="btn-primary-sm">Get Started</a>
+        <a href="#cta-section" class="btn-primary-sm desktop-only-cta">Get Started</a>
+        <button type="button" class="mobile-menu-btn" id="mobile-menu-toggle" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="Toggle navigation menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
       </div>
     </div>
+
+    <!-- Responsive Mobile Navigation Drawer -->
+    <nav class="mobile-nav-drawer" id="mobile-nav-drawer" aria-label="Mobile Navigation" hidden>
+      <a href="/" class="mobile-nav-link is-active">Home &amp; Live Engine</a>
+      <a href="#interactive-demo" class="mobile-nav-link">Interactive Demo</a>
+      <a href="/clothing-size-calculator" class="mobile-nav-link">Clothing Size Calculator</a>
+      <a href="/international-size-converter" class="mobile-nav-link">International Size Converter</a>
+      <a href="/how-it-works" class="mobile-nav-link">How SizeOnce Works</a>
+      <a href="/for-fashion-brands" class="mobile-nav-link">For Fashion Brands</a>
+      <a href="/faq" class="mobile-nav-link">Sizing FAQ</a>
+      <a href="#cta-section" class="mobile-nav-cta">Request Demo / Join Waitlist</a>
+    </nav>
   </header>
 
   <main>
@@ -141,13 +227,18 @@
 
         <!-- Hero CTA -->
         <div class="hero-cta-wrapper reveal">
-          <a href="#interactive-demo" class="btn-hero-cta">
-            <span>See how it works</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <polyline points="19 12 12 19 5 12"></polyline>
-            </svg>
-          </a>
+          <div class="seo-hero-actions" style="justify-content: center;">
+            <a href="#interactive-demo" class="btn-hero-cta">
+              <span>See how it works</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <polyline points="19 12 12 19 5 12"></polyline>
+              </svg>
+            </a>
+            <a href="/clothing-size-calculator" class="btn-secondary-outline">
+              <span>Open SizeOnce Fit Finder &rarr;</span>
+            </a>
+          </div>
           <span class="hero-cta-sub">Interactive 4-point measurement demo below</span>
         </div>
 
@@ -1360,6 +1451,35 @@
 
         </div>
 
+        <!-- Global Sizing Tools & Resources -->
+        <div class="resource-strip reveal" aria-label="Sizing Tools and Documentation">
+          <a href="/clothing-size-calculator" class="resource-link-card">
+            <span class="micro-label">MEASUREMENT GUIDE</span>
+            <strong>Clothing Size Calculator &rarr;</strong>
+            <span>Find your clothing size from 4 body measurements</span>
+          </a>
+          <a href="/international-size-converter" class="resource-link-card">
+            <span class="micro-label">GLOBAL STANDARDS</span>
+            <strong>International Size Converter &rarr;</strong>
+            <span>Compare US, UK, EU, and Indian sizing systems</span>
+          </a>
+          <a href="/how-it-works" class="resource-link-card">
+            <span class="micro-label">ARCHITECTURE</span>
+            <strong>How It Works &rarr;</strong>
+            <span>Explore the universal size profile journey</span>
+          </a>
+          <a href="/for-fashion-brands" class="resource-link-card">
+            <span class="micro-label">B2B INTEGRATION</span>
+            <strong>For Fashion Brands &rarr;</strong>
+            <span>Pattern matching &amp; storefront inquiry</span>
+          </a>
+          <a href="/faq" class="resource-link-card">
+            <span class="micro-label">SUPPORT</span>
+            <strong>Sizing FAQ &rarr;</strong>
+            <span>Answers on tape measuring &amp; global fit</span>
+          </a>
+        </div>
+
       </div>
     </section>
   </main>
@@ -1383,19 +1503,21 @@
 
         <div class="footer-links-group">
           <div class="link-col">
-            <span class="micro-label">PRODUCT</span>
-            <a href="#universal-profile">Size Profile</a>
-            <a href="#matching-engine">Matching Engine</a>
-            <a href="#product-page-mock">PDP SDK</a>
-            <a href="#business-model">B2B Integration</a>
+            <span class="micro-label">PLATFORM</span>
+            <a href="#universal-profile">Universal Size Profile</a>
+            <a href="#interactive-demo">Body Measurement Demo</a>
+            <a href="#matching-engine">Size Matching Engine</a>
+            <a href="#product-page-mock">Product Page Integration</a>
+            <a href="#business-model">B2B Business Model</a>
           </div>
 
           <div class="link-col">
-            <span class="micro-label">LEGAL &amp; PRIVACY</span>
-            <a href="#privacy">Shopper Privacy</a>
-            <a href="#encryption">Biometric Encryption</a>
-            <a href="#terms">Terms of Service</a>
-            <a href="#security">SOC-2 Type II</a>
+            <span class="micro-label">GLOBAL GUIDES</span>
+            <a href="/clothing-size-calculator">Clothing Size Calculator</a>
+            <a href="/international-size-converter">International Size Converter</a>
+            <a href="/how-it-works">How It Works</a>
+            <a href="/for-fashion-brands">For Fashion Brands</a>
+            <a href="/faq">Sizing FAQ</a>
           </div>
         </div>
       </div>
@@ -1456,6 +1578,6 @@
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <!-- JavaScript -->
-  <script src="app.js"></script>
+  <script src="/app.js" defer></script>
 </body>
 </html>

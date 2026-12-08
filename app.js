@@ -537,8 +537,28 @@ document.addEventListener('DOMContentLoaded', () => {
       if (savedDomain) {
         state.amazonDomain = savedDomain;
       }
+      const savedMeasurements = localStorage.getItem('sizeonce_measurements');
+      if (savedMeasurements) {
+        const parsedM = JSON.parse(savedMeasurements);
+        if (parsedM && typeof parsedM === 'object') {
+          ['height', 'chest', 'waist', 'shoulders'].forEach((k) => {
+            const num = parseFloat(parsedM[k]);
+            if (!isNaN(num) && num > 0) {
+              state.measurements[k] = num;
+            }
+          });
+        }
+      }
     } catch (e) {
       // Fallback to default
+    }
+  }
+
+  function saveMeasurements() {
+    try {
+      localStorage.setItem('sizeonce_measurements', JSON.stringify(state.measurements));
+    } catch (e) {
+      // Ignore storage errors
     }
   }
 
@@ -682,6 +702,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 6. Update all brand cards in Section 5
     renderBrandCards();
+
+    // Persist active measurements for cross-page sync
+    saveMeasurements();
   }
 
   /**
@@ -847,47 +870,33 @@ document.addEventListener('DOMContentLoaded', () => {
     state.unit = unit;
 
     if (unit === 'in') {
-      btnIn.classList.add('active');
-      btnCm.classList.remove('active');
+      if (btnIn) btnIn.classList.add('active');
+      if (btnCm) btnCm.classList.remove('active');
       unitLabels.forEach(el => el.textContent = 'in');
 
-      inputs.height.min = '55'; inputs.height.max = '85';
-      sliders.height.min = '55'; sliders.height.max = '85';
-
-      inputs.chest.min = '28'; inputs.chest.max = '55';
-      sliders.chest.min = '28'; sliders.chest.max = '55';
-
-      inputs.waist.min = '24'; inputs.waist.max = '51';
-      sliders.waist.min = '24'; sliders.waist.max = '51';
-
-      inputs.shoulders.min = '14'; inputs.shoulders.max = '26';
-      sliders.shoulders.min = '14'; sliders.shoulders.max = '26';
+      if (inputs.height && sliders.height) { inputs.height.min = '55'; inputs.height.max = '85'; sliders.height.min = '55'; sliders.height.max = '85'; }
+      if (inputs.chest && sliders.chest) { inputs.chest.min = '28'; inputs.chest.max = '55'; sliders.chest.min = '28'; sliders.chest.max = '55'; }
+      if (inputs.waist && sliders.waist) { inputs.waist.min = '24'; inputs.waist.max = '51'; sliders.waist.min = '24'; sliders.waist.max = '51'; }
+      if (inputs.shoulders && sliders.shoulders) { inputs.shoulders.min = '14'; inputs.shoulders.max = '26'; sliders.shoulders.min = '14'; sliders.shoulders.max = '26'; }
 
       ['height', 'chest', 'waist', 'shoulders'].forEach(key => {
         const inVal = cmToIn(state.measurements[key]);
-        inputs[key].value = inVal;
-        sliders[key].value = inVal;
+        if (inputs[key]) inputs[key].value = inVal;
+        if (sliders[key]) sliders[key].value = inVal;
       });
     } else {
-      btnCm.classList.add('active');
-      btnIn.classList.remove('active');
+      if (btnCm) btnCm.classList.add('active');
+      if (btnIn) btnIn.classList.remove('active');
       unitLabels.forEach(el => el.textContent = 'cm');
 
-      inputs.height.min = '140'; inputs.height.max = '215';
-      sliders.height.min = '140'; sliders.height.max = '215';
-
-      inputs.chest.min = '70'; inputs.chest.max = '140';
-      sliders.chest.min = '70'; sliders.chest.max = '140';
-
-      inputs.waist.min = '60'; inputs.waist.max = '130';
-      sliders.waist.min = '60'; sliders.waist.max = '130';
-
-      inputs.shoulders.min = '35'; inputs.shoulders.max = '65';
-      sliders.shoulders.min = '35'; sliders.shoulders.max = '65';
+      if (inputs.height && sliders.height) { inputs.height.min = '140'; inputs.height.max = '215'; sliders.height.min = '140'; sliders.height.max = '215'; }
+      if (inputs.chest && sliders.chest) { inputs.chest.min = '70'; inputs.chest.max = '140'; sliders.chest.min = '70'; sliders.chest.max = '140'; }
+      if (inputs.waist && sliders.waist) { inputs.waist.min = '60'; inputs.waist.max = '130'; sliders.waist.min = '60'; sliders.waist.max = '130'; }
+      if (inputs.shoulders && sliders.shoulders) { inputs.shoulders.min = '35'; inputs.shoulders.max = '65'; sliders.shoulders.min = '35'; sliders.shoulders.max = '65'; }
 
       ['height', 'chest', 'waist', 'shoulders'].forEach(key => {
-        inputs[key].value = state.measurements[key];
-        sliders[key].value = state.measurements[key];
+        if (inputs[key]) inputs[key].value = state.measurements[key];
+        if (sliders[key]) sliders[key].value = state.measurements[key];
       });
     }
 
@@ -1229,8 +1238,40 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Load persisted brands & affiliate settings from localStorage
+  // Mobile Navigation Drawer Toggle
+  const mobileMenuBtn = document.getElementById('mobile-menu-toggle');
+  const mobileDrawer = document.getElementById('mobile-nav-drawer');
+  if (mobileMenuBtn && mobileDrawer) {
+    mobileMenuBtn.addEventListener('click', () => {
+      const isOpen = mobileMenuBtn.getAttribute('aria-expanded') === 'true';
+      mobileMenuBtn.setAttribute('aria-expanded', String(!isOpen));
+      mobileDrawer.hidden = isOpen;
+      mobileDrawer.classList.toggle('is-open', !isOpen);
+    });
+
+    mobileDrawer.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => {
+        mobileMenuBtn.setAttribute('aria-expanded', 'false');
+        mobileDrawer.hidden = true;
+        mobileDrawer.classList.remove('is-open');
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !mobileDrawer.hidden) {
+        mobileMenuBtn.setAttribute('aria-expanded', 'false');
+        mobileDrawer.hidden = true;
+        mobileDrawer.classList.remove('is-open');
+      }
+    });
+  }
+
+  // Load persisted brands, measurements & affiliate settings from localStorage
   loadBrands();
+  ['height', 'chest', 'waist', 'shoulders'].forEach(key => {
+    if (inputs[key]) inputs[key].value = state.measurements[key];
+    if (sliders[key]) sliders[key].value = state.measurements[key];
+  });
   updateAmazonConfigUI();
   initSupabase();
 
