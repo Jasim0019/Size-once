@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://size-once-1gqv.vercel.app/sitemap.xml
