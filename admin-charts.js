@@ -61,6 +61,13 @@
 
       let hasAtLeastOneMetric = false;
       for (const dim of numericDims) {
+        if (row.garment && row.garment[dim] !== undefined && row.garment[dim] !== null) {
+          hasAtLeastOneMetric = true;
+          const gv = Number(row.garment[dim]);
+          if (!Number.isFinite(gv) || gv <= 0) {
+            errors.push(`Row "${label || idx + 1}": garment.${dim} must be a positive number.`);
+          }
+        }
         if (row[dim] === undefined || row[dim] === null) continue;
         hasAtLeastOneMetric = true;
         if (!Array.isArray(row[dim]) || row[dim].length !== 2) {

@@ -1,8 +1,11 @@
 /**
- * SIZEONCE — Reusable Universal Clothing Sizing Algorithm
+ * SIZEONCE — Measurement-Based Clothing Sizing Algorithm
  *
- * Evaluates anthropometric measurements (normalized in cm) against documented
- * international standard size charts or admin-configured brand charts.
+ * Calculates recommended sizes dynamically by comparing:
+ *   - Customer body measurements (cm-normalized)
+ *   - Clothing category construction & stretch mechanics
+ *   - Selected Fit Type ease allowance (Slim, Regular, Relaxed, Loose, Oversized)
+ *   - Actual finished garment measurements of each size row in the active chart
  *
  * Works in both Browser (window.SizeOnceEngine) and Node.js (module.exports).
  */
@@ -18,6 +21,7 @@
   'use strict';
 
   const INCH_TO_CM = 2.54;
+  const VALID_FITS = ['slim', 'regular', 'relaxed', 'loose', 'oversized'];
 
   function toCm(value, unit) {
     if (value === null || value === undefined || value === '') return null;
@@ -41,7 +45,7 @@
 
   /**
    * Validates raw user inputs according to the selected garment category & unit.
-   * Height and weight are optional context and never replace missing body dimensions.
+   * Height and weight never substitute for body circumferences.
    */
   function validateInput(payload) {
     const unit = payload.unit === 'in' ? 'in' : 'cm';
@@ -59,10 +63,8 @@
     const errors = {};
     const warnings = [];
     const normalizedCm = {};
-
     const raw = payload.measurements || {};
 
-    // Height validation (required in UI User Info, validated cleanly if provided)
     if (payload.height !== undefined && payload.height !== null && payload.height !== '') {
       const hCm = toCm(payload.height, unit);
       const hLim = Charts.MEASUREMENT_LIMITS_CM.height;
@@ -73,13 +75,13 @@
       }
     }
 
-    // Optional Weight (kg) & Age
     if (payload.weight !== undefined && payload.weight !== null && payload.weight !== '') {
       const w = parseFloat(payload.weight);
       if (!Number.isFinite(w) || w < 32 || w > 220) {
         errors.weight = 'Weight must be between 32 and 220 kg.';
       }
     }
+
     if (payload.age !== undefined && payload.age !== null && payload.age !== '') {
       const a = parseFloat(payload.age);
       if (!Number.isFinite(a) || a < 13 || a > 110) {
@@ -87,7 +89,6 @@
       }
     }
 
-    // Validate required and optional body measurements for selected category
     const activeFields = new Set([...spec.requiredFields, ...spec.optionalFields]);
 
     for (const field of activeFields) {
@@ -116,9 +117,8 @@
       normalizedCm[field] = valCm;
     }
 
-    // Sanity proportion check (soft warning, does not block)
     if (normalizedCm.chest && normalizedCm.waist && normalizedCm.waist > normalizedCm.chest + 20) {
-      warnings.push('Your entered waist is significantly larger than chest — double-check your tape positions or compare upper vs lower categories separately.');
+      warnings.push('Your entered waist is significantly larger than chest — double-check your tape positions or evaluate lower-body categories separately.');
     }
 
     return {
@@ -129,67 +129,179 @@
     };
   }
 
+  function getEaseWindow(spec, fitKey, metric) {
+    if (['sleeve', 'inseam', 'outseam'].includes(metric)) {
+      return [-1.5, 0.5, 2.5]; // Length tolerance relative to body length
+    }
+    const groupTable = Charts.FIT_EASE_BY_GROUP[spec.easeGroup] || Charts.FIT_EASE_BY_GROUP.upper_knit;
+    const fitEase = groupTable[fitKey] || groupTable.regular;
+    if (Array.isArray(fitEase[metric])) {
+      return fitEase[metric];
+    }
+    if (metric === 'neck') return [1.0, 1.8, 2.6];
+    const primaryFallback = fitEase.chest || fitEase.waist || [6, 8.5, 11];
+    return primaryFallback;
+  }
+
   /**
-   * Computes single-dimension match against all rows in a chart.
+   * Evaluates a single metric against every chart size row using finished garment dimensions + target ease.
    */
-  function evaluateMetricAcrossRows(rows, metricKey, valueCm) {
+  function evaluateMetricGarmentMatch(rows, spec, fitKey, metric, bodyCm) {
     const validRows = rows
-      .map((row, idx) => ({ row, idx, range: row[metricKey] }))
-      .filter((item) => Array.isArray(item.range) && item.range.length === 2);
+      .map((row, idx) => ({
+        row,
+        idx,
+        garmentVal: row.garment && Number.isFinite(Number(row.garment[metric])) ? Number(row.garment[metric]) : null
+      }))
+      .filter((item) => item.garmentVal !== null);
 
     if (validRows.length === 0) return null;
 
-    const minChart = validRows[0].range[0];
-    const maxChart = validRows[validRows.length - 1].range[1];
+    const [minEase, idealEase, maxEase] = getEaseWindow(spec, fitKey, metric);
+    const targetGarmentCm = bodyCm + idealEase;
 
-    let exactIndex = -1;
-    let closestIndex = 0;
-    let smallestDist = Infinity;
+    let bestItem = validRows[0];
+    let smallestPenalty = Infinity;
 
-    for (let i = 0; i < validRows.length; i++) {
-      const [lo, hi] = validRows[i].range;
-      const mid = (lo + hi) / 2;
-      if (valueCm >= lo && valueCm <= hi) {
-        exactIndex = i;
-        closestIndex = i;
-        smallestDist = 0;
-        break;
+    for (const item of validRows) {
+      const actualEase = item.garmentVal - bodyCm;
+      let penalty;
+      if (actualEase < minEase) {
+        penalty = (minEase - actualEase) * 2.8;
+      } else if (actualEase > maxEase) {
+        penalty = (actualEase - maxEase) * 1.6;
+      } else {
+        penalty = Math.abs(actualEase - idealEase) * 0.25;
       }
-      const dist = valueCm < lo ? lo - valueCm : valueCm - hi;
-      if (dist < smallestDist || (dist === smallestDist && Math.abs(valueCm - mid) < Math.abs(valueCm - (validRows[closestIndex].range[0] + validRows[closestIndex].range[1]) / 2))) {
-        smallestDist = dist;
-        closestIndex = i;
+      if (penalty < smallestPenalty) {
+        smallestPenalty = penalty;
+        bestItem = item;
       }
     }
 
-    const chosen = validRows[closestIndex];
-    const [lo, hi] = chosen.range;
-    let relation = 'within';
-    let deltaCm = 0;
-    let nearBoundary = false;
+    const firstGarment = validRows[0].garmentVal;
+    const lastGarment = validRows[validRows.length - 1].garmentVal;
+    const actualEase = Math.round((bestItem.garmentVal - bodyCm) * 10) / 10;
 
-    if (valueCm < minChart) {
+    let relation = 'within_ease';
+    if (bodyCm + minEase < firstGarment - 2) {
       relation = 'below_chart';
-      deltaCm = Math.round((valueCm - minChart) * 10) / 10;
-    } else if (valueCm > maxChart) {
+    } else if (bodyCm + minEase > lastGarment + 1.5) {
       relation = 'above_chart';
-      deltaCm = Math.round((valueCm - maxChart) * 10) / 10;
-    } else if (exactIndex === -1) {
-      relation = 'between_sizes';
-      deltaCm = valueCm < lo ? Math.round((valueCm - lo) * 10) / 10 : Math.round((valueCm - hi) * 10) / 10;
-    } else if (hi - valueCm <= 1.2 || valueCm - lo <= 1.2) {
-      nearBoundary = true;
+    } else if (actualEase < minEase || actualEase > maxEase) {
+      relation = 'borderline_ease';
     }
 
     return {
-      metric: metricKey,
-      valueCm,
-      bestRowIndex: chosen.idx,
-      bestSize: chosen.row.size,
-      rangeCm: [lo, hi],
-      relation,
-      nearBoundary,
-      deltaCm
+      metric,
+      bodyCm,
+      targetGarmentCm: Math.round(targetGarmentCm * 10) / 10,
+      easeWindow: [minEase, idealEase, maxEase],
+      bestRowIndex: bestItem.idx,
+      bestSize: bestItem.row.size,
+      garmentValBest: bestItem.garmentVal,
+      actualEase,
+      relation
+    };
+  }
+
+  /**
+   * Core measurement-based size solver across all active garment metrics for a given Fit Type.
+   */
+  function solveSizeForFit(rows, spec, fitKey, normalizedCm, metricWeights, activeFields) {
+    const evaluatedMetrics = [];
+    for (const metric of activeFields) {
+      const valCm = normalizedCm[metric];
+      if (valCm === undefined) continue;
+      const ev = evaluateMetricGarmentMatch(rows, spec, fitKey, metric, valCm);
+      if (ev) evaluatedMetrics.push(ev);
+    }
+
+    if (evaluatedMetrics.length === 0) return null;
+
+    const scores = rows.map((row, idx) => {
+      let totalPenalty = 0;
+      let totalWeight = 0;
+      let hasCriticalUnderEase = false;
+      let outsideEaseCount = 0;
+
+      for (const m of evaluatedMetrics) {
+        const garmentDim = row.garment && Number.isFinite(Number(row.garment[m.metric]))
+          ? Number(row.garment[m.metric])
+          : null;
+        if (garmentDim === null) continue;
+
+        const baseW = metricWeights[m.metric] || 1.0;
+        const [minEase, idealEase, maxEase] = m.easeWindow;
+        const actualEase = garmentDim - m.bodyCm;
+
+        // Optional waist on non-tailored upper garments only restricts if snug/under-ease
+        let w = baseW;
+        if (spec.group === 'upper' && spec.id !== 'blazers' && m.metric === 'waist' && actualEase >= minEase) {
+          w = 0.25;
+        }
+
+        let penalty = 0;
+        if (actualEase < minEase) {
+          const deficit = minEase - actualEase;
+          penalty = deficit * 2.8;
+          if (!(spec.group === 'upper' && spec.id !== 'blazers' && m.metric === 'waist')) {
+            outsideEaseCount++;
+          }
+          if (['chest', 'waist', 'hips', 'shoulders'].includes(m.metric) && (actualEase < 0 || deficit > 1.8)) {
+            hasCriticalUnderEase = true;
+          }
+        } else if (actualEase > maxEase) {
+          const excess = actualEase - maxEase;
+          penalty = excess * 1.65;
+          if (!(spec.group === 'upper' && spec.id !== 'blazers' && m.metric === 'waist')) {
+            outsideEaseCount++;
+          }
+        } else {
+          penalty = Math.abs(actualEase - idealEase) * 0.25;
+        }
+
+        totalPenalty += penalty * w;
+        totalWeight += w;
+      }
+
+      return {
+        idx,
+        size: row.size,
+        score: totalWeight > 0 ? totalPenalty / totalWeight : totalPenalty,
+        hasCriticalUnderEase,
+        outsideEaseCount
+      };
+    });
+
+    scores.sort((a, b) => a.score - b.score);
+
+    let chosen = scores[0];
+
+    // If top-ranked size would pull tightly below minimum ease on woven/denim/primary torso,
+    // step up one size if the next size removes critical under-ease with acceptable drape.
+    if (chosen.hasCriticalUnderEase) {
+      const safeLarger = scores.find((s) => !s.hasCriticalUnderEase && s.idx > chosen.idx && s.idx <= chosen.idx + 1);
+      if (safeLarger && (safeLarger.score - chosen.score <= 6.5 || spec.stretchFactor !== 'knit')) {
+        chosen = safeLarger;
+      }
+    }
+
+    // Runner-up size for alternative suggestion if close
+    const runnerUp = scores.find((s) => s.idx !== chosen.idx);
+    const scoreMargin = runnerUp ? runnerUp.score - chosen.score : 99;
+
+    return {
+      chosenIdx: chosen.idx,
+      size: chosen.size,
+      score: Math.round(chosen.score * 100) / 100,
+      hasCriticalUnderEase: chosen.hasCriticalUnderEase,
+      outsideEaseCount: chosen.outsideEaseCount,
+      runnerUpSize: runnerUp ? runnerUp.size : null,
+      runnerUpIdx: runnerUp ? runnerUp.idx : null,
+      scoreMargin: Math.round(scoreMargin * 100) / 100,
+      evaluatedMetrics,
+      scores
     };
   }
 
@@ -200,9 +312,7 @@
     const unit = payload.unit === 'in' ? 'in' : 'cm';
     const gender = ['men', 'women', 'unisex'].includes(payload.gender) ? payload.gender : 'unisex';
     const categoryId = payload.category || 't-shirts';
-    const fitPrefKey = ['slim', 'regular', 'relaxed', 'oversized'].includes(payload.fitPreference)
-      ? payload.fitPreference
-      : 'regular';
+    const fitPrefKey = VALID_FITS.includes(payload.fitPreference) ? payload.fitPreference : 'regular';
 
     const validation = validateInput(payload);
     if (!validation.valid) {
@@ -218,221 +328,181 @@
     const chart = Charts.resolveChart(gender, categoryId, customCharts, payload.selectedChartId);
     const rows = chart.rows;
 
-    // Prioritize circumference metrics that control garment construction
     const metricWeights = {
       chest: 3.0,
-      waist: spec.group === 'lower' ? 3.0 : 1.5,
-      hips: spec.group === 'lower' || spec.group === 'full' ? 2.5 : 1.0,
-      shoulders: spec.stretchFactor === 'woven' || spec.stretchFactor === 'tailored_woven' ? 2.2 : 1.3,
-      neck: 1.4,
+      waist: spec.group === 'lower' ? 3.2 : 1.5,
+      hips: spec.group === 'lower' || spec.group === 'full' ? 2.6 : 1.0,
+      shoulders: spec.stretchFactor === 'woven' || spec.stretchFactor === 'tailored_woven' ? 2.4 : 1.4,
+      neck: 1.5,
       sleeve: 0.7,
-      inseam: 0.5,
+      inseam: 0.6,
       outseam: 0.5
     };
 
-    const evaluatedMetrics = [];
     const activeFields = [...spec.requiredFields, ...spec.optionalFields];
+    const selectedSolve = solveSizeForFit(rows, spec, fitPrefKey, validation.normalizedCm, metricWeights, activeFields);
 
-    for (const metric of activeFields) {
-      const valCm = validation.normalizedCm[metric];
-      if (valCm === undefined) continue;
-      const evalRes = evaluateMetricAcrossRows(rows, metric, valCm);
-      if (evalRes) {
-        evaluatedMetrics.push(evalRes);
-      }
-    }
-
-    if (evaluatedMetrics.length === 0) {
+    if (!selectedSolve) {
       return {
         ok: false,
-        errors: { general: 'No matching dimensions found for the selected chart.' },
+        errors: { general: 'No compatible garment dimensions found in the selected chart.' },
         warnings: validation.warnings
       };
     }
 
-    // Score each row across all evaluated metrics
-    const rowScores = rows.map((row, idx) => {
-      let totalPenalty = 0;
-      let totalWeight = 0;
-      let hasCriticalUnderfit = false;
-
-      for (const m of evaluatedMetrics) {
-        const range = row[m.metric];
-        if (!Array.isArray(range)) continue;
-        const w = metricWeights[m.metric] || 1.0;
-        const [lo, hi] = range;
-        const mid = (lo + hi) / 2;
-
-        let penalty = 0;
-        if (m.valueCm < lo) {
-          penalty = (lo - m.valueCm) * 1.4;
-        } else if (m.valueCm > hi) {
-          // Under-sizing is much more restrictive than slight roominess, especially on woven/denim
-          const restrictFactor = (m.metric === 'chest' || m.metric === 'waist' || m.metric === 'hips' || m.metric === 'shoulders') ? 2.2 : 1.3;
-          penalty = (m.valueCm - hi) * restrictFactor;
-          if (['chest', 'waist', 'hips', 'shoulders'].includes(m.metric) && m.valueCm - hi > 1.5) {
-            hasCriticalUnderfit = true;
-          }
-        } else {
-          penalty = Math.abs(m.valueCm - mid) * 0.15;
-        }
-
-        totalPenalty += penalty * w;
-        totalWeight += w;
-      }
-
+    // Recalculate dynamically for ALL 5 fit types using actual garment measurements
+    const fitBreakdown = VALID_FITS.map((fk) => {
+      const fMeta = Charts.FIT_PREFERENCES[fk];
+      const fSolve = solveSizeForFit(rows, spec, fk, validation.normalizedCm, metricWeights, activeFields);
+      const driver = fSolve.evaluatedMetrics.find((m) => ['chest', 'waist', 'hips'].includes(m.metric)) || fSolve.evaluatedMetrics[0];
       return {
-        idx,
-        size: row.size,
-        score: totalWeight > 0 ? totalPenalty / totalWeight : totalPenalty,
-        hasCriticalUnderfit
+        id: fk,
+        label: fMeta.label,
+        size: fSolve.size,
+        easeRangeCm: `${driver.easeWindow[0]}–${driver.easeWindow[2]} cm`,
+        idealEaseCm: driver.easeWindow[1],
+        shortRule: fMeta.shortRule,
+        isSelected: fk === fitPrefKey
       };
     });
 
-    rowScores.sort((a, b) => a.score - b.score);
-
-    let primaryIdx = rowScores[0].idx;
-    let bodyMatchedSize = rows[primaryIdx].size;
-
-    // If strict woven/full-body item has critical underfit on chest/hips/shoulders, prefer sizing up if next row eliminates underfit
-    const nonUnderfitCandidate = rowScores.find((r) => !r.hasCriticalUnderfit);
-    if (
-      (spec.stretchFactor === 'woven' || spec.stretchFactor === 'tailored_woven' || spec.stretchFactor === 'denim') &&
-      rowScores[0].hasCriticalUnderfit &&
-      nonUnderfitCandidate &&
-      nonUnderfitCandidate.idx > primaryIdx &&
-      nonUnderfitCandidate.idx <= primaryIdx + 1
-    ) {
-      primaryIdx = nonUnderfitCandidate.idx;
-      bodyMatchedSize = rows[primaryIdx].size;
-    }
-
-    // Apply Fit Preference via Garment Ease Allowance (without falsifying body measurements)
+    const recommendedRow = rows[selectedSolve.chosenIdx];
+    const evaluatedMetrics = selectedSolve.evaluatedMetrics;
     const primaryDriver = evaluatedMetrics.find((m) => ['chest', 'waist', 'hips'].includes(m.metric)) || evaluatedMetrics[0];
-    const chartPrimaryRange = rows[primaryIdx][primaryDriver.metric];
-    const standardEase = spec.baseGarmentEaseCm;
-    const desiredEase = Math.max(0, standardEase + fitPref.easeDeltaCm);
-    const targetGarmentDimCm = Math.round((primaryDriver.valueCm + desiredEase) * 10) / 10;
-    const currentRowGarmentMidCm = chartPrimaryRange
-      ? Math.round((((chartPrimaryRange[0] + chartPrimaryRange[1]) / 2) + standardEase) * 10) / 10
-      : null;
 
-    let finalIdx = primaryIdx;
-    let fitShiftReason = '';
-
-    if (fitPrefKey === 'slim' && primaryDriver.relation === 'within' && primaryIdx > 0) {
-      // Only suggest sizing down if close to lower boundary of current row
-      if (chartPrimaryRange && primaryDriver.valueCm - chartPrimaryRange[0] <= 2.0 && spec.stretchFactor !== 'woven') {
-        finalIdx = primaryIdx - 1;
-        fitShiftReason = `Your ${primaryDriver.metric} sits near the lower end of ${rows[primaryIdx].size}. For a closer Slim Fit (${desiredEase} cm target garment ease vs ${standardEase} cm standard), ${rows[finalIdx].size} is recommended.`;
-      } else {
-        fitShiftReason = `${rows[primaryIdx].size} matches your body profile; choose a label's Slim Fit cut in ${rows[primaryIdx].size} rather than sizing down to keep shoulder seams aligned.`;
+    // Discrepancies & boundaries across restricting primary metrics
+    // (Trim waist on non-tailored upper garments is only flagged if waist demands a larger size than chest)
+    const chestMetric = evaluatedMetrics.find((m) => m.metric === 'chest');
+    const primaryMetrics = evaluatedMetrics.filter((m) => {
+      if (!['chest', 'waist', 'hips', 'shoulders'].includes(m.metric)) return false;
+      if (spec.group === 'upper' && spec.id !== 'blazers' && m.metric === 'waist' && chestMetric) {
+        return m.bestRowIndex > chestMetric.bestRowIndex;
       }
-    } else if ((fitPrefKey === 'relaxed' || fitPrefKey === 'oversized') && finalIdx < rows.length - 1) {
-      const upperDiff = chartPrimaryRange ? chartPrimaryRange[1] - primaryDriver.valueCm : 3;
-      const shouldSizeUp = fitPrefKey === 'oversized' || upperDiff <= 2.5;
-      if (shouldSizeUp) {
-        finalIdx = Math.min(rows.length - 1, primaryIdx + 1);
-        fitShiftReason = `Your body dimensions match ${rows[primaryIdx].size}, and sizing up to ${rows[finalIdx].size} achieves ${desiredEase} cm total garment ease for your ${fitPref.label} preference without altering body specs.`;
-      } else {
-        fitShiftReason = `${rows[primaryIdx].size} already gives sufficient garment ease (${standardEase} cm base allowance) because your measurement sits comfortably below the upper limit.`;
-      }
-    } else {
-      fitShiftReason = `${fitPref.label} aligns with standard pattern ease (${desiredEase} cm total garment allowance for ${spec.label}).`;
-    }
+      return true;
+    });
+    const metricIndices = primaryMetrics.map((m) => m.bestRowIndex);
+    const indexSpread = metricIndices.length > 1 ? Math.max(...metricIndices) - Math.min(...metricIndices) : 0;
 
-    const recommendedRow = rows[finalIdx];
-
-    // Determine sensible alternative size
-    let alternativeSize = null;
-    if (finalIdx !== primaryIdx) {
-      alternativeSize = rows[primaryIdx].size;
-    } else if (primaryDriver.nearBoundary || primaryDriver.relation === 'between_sizes') {
-      const midpoint = chartPrimaryRange ? (chartPrimaryRange[0] + chartPrimaryRange[1]) / 2 : primaryDriver.valueCm;
-      if (primaryDriver.valueCm >= midpoint && finalIdx < rows.length - 1) {
-        alternativeSize = rows[finalIdx + 1].size;
-      } else if (finalIdx > 0) {
-        alternativeSize = rows[finalIdx - 1].size;
-      }
-    } else if (evaluatedMetrics.some((m) => m.bestRowIndex !== finalIdx)) {
-      const differing = evaluatedMetrics.find((m) => m.bestRowIndex !== finalIdx && ['chest', 'waist', 'hips', 'shoulders'].includes(m.metric));
-      if (differing) alternativeSize = differing.bestSize;
-    }
-
-    // Discrepancy checks across body measurements
-    const primarySizesByMetric = evaluatedMetrics.filter((m) => ['chest', 'waist', 'hips', 'shoulders'].includes(m.metric));
-    const uniqueSizes = [...new Set(primarySizesByMetric.map((m) => m.bestSize))];
-    const discrepancyNotes = [];
-
-    if (uniqueSizes.length > 1) {
-      const breakdownStr = primarySizesByMetric
-        .map((m) => `${Charts.MEASUREMENT_LIMITS_CM[m.metric].label} -> ${m.bestSize}`)
-        .join(', ');
-      discrepancyNotes.push(
-        `Multi-measurement split detected (${breakdownStr}). ${spec.fitNote}`
-      );
-    }
-
-    // Out-of-chart & between-sizes flags
     const belowChart = evaluatedMetrics.some((m) => m.relation === 'below_chart');
     const aboveChart = evaluatedMetrics.some((m) => m.relation === 'above_chart');
-    const betweenSizes = evaluatedMetrics.some((m) => m.relation === 'between_sizes' || m.nearBoundary);
+    const isBetweenSizes = selectedSolve.scoreMargin <= 1.25 || primaryMetrics.some((m) => m.relation === 'borderline_ease');
+
+    const discrepancyNotes = [];
+    if (indexSpread >= 1) {
+      const splitList = primaryMetrics
+        .map((m) => `${Charts.MEASUREMENT_LIMITS_CM[m.metric].label} matches ${m.bestSize}`)
+        .join(', ');
+      discrepancyNotes.push(`Measurement split across dimensions (${splitList}). ${spec.fitNote}`);
+    }
+    if (aboveChart) {
+      discrepancyNotes.push(`Required garment dimension exceeds the largest size (${rows[rows.length - 1].size}) in this chart. Result is an upper-bound estimate.`);
+    }
+    if (belowChart) {
+      discrepancyNotes.push(`Body + ${fitPref.label} ease falls below the smallest size (${rows[0].size}) in this chart. Result is a lower-bound estimate.`);
+    }
+
+    // Qualitative Fit Confidence (High / Medium / Low) from objective ease & margin signals
+    let fitConfidence = 'High';
+    let confidenceReason = 'All primary measurements fall inside the target garment ease window with a clear margin.';
+
+    if (aboveChart || belowChart || selectedSolve.hasCriticalUnderEase || indexSpread >= 2) {
+      fitConfidence = 'Low';
+      confidenceReason = aboveChart || belowChart
+        ? 'Measurements fall outside the active chart boundaries for this fit.'
+        : selectedSolve.hasCriticalUnderEase
+          ? 'Garment ease remains below recommended minimum for one or more primary body dimensions.'
+          : 'Significant proportion spread (2+ sizes apart) between chest/shoulders and waist/hips.';
+    } else if (isBetweenSizes || indexSpread === 1 || selectedSolve.outsideEaseCount > 0) {
+      fitConfidence = 'Medium';
+      confidenceReason = selectedSolve.scoreMargin <= 2.2
+        ? `Measurements sit between ${recommendedRow.size} and ${selectedSolve.runnerUpSize}; consider ${selectedSolve.runnerUpSize} if you prefer slightly more or less room.`
+        : 'Minor proportion variance across dimensions or edge-of-window garment ease.';
+    }
+
+    // Alternative size if between sizes or split across metrics
+    let alternativeSize = null;
+    if (selectedSolve.runnerUpSize && (selectedSolve.scoreMargin <= 3.5 || indexSpread >= 1 || selectedSolve.outsideEaseCount > 0)) {
+      alternativeSize = selectedSolve.runnerUpSize;
+    }
 
     let status = 'exact_match';
     if (aboveChart) status = 'above_chart';
     else if (belowChart) status = 'below_chart';
-    else if (discrepancyNotes.length > 0) status = 'discrepancy_adjusted';
-    else if (betweenSizes) status = 'between_sizes';
+    else if (indexSpread >= 1) status = 'discrepancy_adjusted';
+    else if (isBetweenSizes) status = 'between_sizes';
 
-    if (aboveChart) {
-      discrepancyNotes.push(`One or more measurements exceed the largest documented size (${rows[rows.length - 1].size}) in this chart. Result is an upper-bound estimate; verify a brand-specific extended size chart.`);
-    }
-    if (belowChart) {
-      discrepancyNotes.push(`One or more measurements fall below the smallest documented size (${rows[0].size}) in this chart. Result is a lower-bound estimate.`);
-    }
-    if (betweenSizes && !aboveChart && !belowChart) {
-      discrepancyNotes.push(`Your measurements fall between standard grade intervals or near a threshold; consider ${alternativeSize || recommendedRow.size} depending on preferred ease.`);
-    }
-
-    // Build clear comparison array
+    // Detailed measurement comparison against recommended size's actual garment dimensions
     const measurementsComparison = evaluatedMetrics.map((m) => {
       const lim = Charts.MEASUREMENT_LIMITS_CM[m.metric];
-      const recRange = recommendedRow[m.metric];
+      const recGarmentCm = recommendedRow.garment && Number.isFinite(Number(recommendedRow.garment[m.metric]))
+        ? Number(recommendedRow.garment[m.metric])
+        : null;
+      const measuredEaseCm = recGarmentCm !== null ? Math.round((recGarmentCm - m.bodyCm) * 10) / 10 : null;
+      const [minE, , maxE] = m.easeWindow;
+
+      let easeStatus = 'Matches target ease';
+      if (measuredEaseCm === null) {
+        easeStatus = 'Not listed in chart';
+      } else if (m.relation === 'above_chart') {
+        easeStatus = 'Exceeds largest chart garment';
+      } else if (m.relation === 'below_chart') {
+        easeStatus = 'Smaller than smallest chart garment';
+      } else if (measuredEaseCm < minE) {
+        easeStatus = `Snug (${measuredEaseCm >= 0 ? '+' : ''}${measuredEaseCm} cm vs ${minE} cm min ease)`;
+      } else if (measuredEaseCm > maxE) {
+        easeStatus = `Roomier (+${measuredEaseCm} cm vs ${maxE} cm max ease)`;
+      }
+
       return {
         metric: m.metric,
         label: lim ? lim.label : m.metric,
-        bodyValueDisplay: `${fromCm(m.valueCm, unit)} ${unit}`,
-        bodyCm: m.valueCm,
-        recommendedRangeDisplay: Array.isArray(recRange)
-          ? `${fromCm(recRange[0], unit)}–${fromCm(recRange[1], unit)} ${unit}`
-          : 'Not in chart',
+        bodyValueDisplay: `${fromCm(m.bodyCm, unit)} ${unit}`,
+        bodyCm: m.bodyCm,
+        garmentValueCm: recGarmentCm,
+        garmentValueDisplay: recGarmentCm !== null ? `${fromCm(recGarmentCm, unit)} ${unit}` : 'N/A',
+        actualEaseCm: measuredEaseCm,
+        actualEaseDisplay: measuredEaseCm !== null ? `${measuredEaseCm >= 0 ? '+' : ''}${fromCm(measuredEaseCm, unit)} ${unit}` : '—',
+        targetEaseDisplay: `${fromCm(minE, unit)} to ${fromCm(maxE, unit)} ${unit}`,
+        recommendedRangeDisplay: Array.isArray(recommendedRow[m.metric])
+          ? `${fromCm(recommendedRow[m.metric][0], unit)}–${fromCm(recommendedRow[m.metric][1], unit)} ${unit}`
+          : (recGarmentCm !== null ? `${fromCm(recGarmentCm, unit)} ${unit} garment` : 'Not in chart'),
         individualSize: m.bestSize,
         relation: m.relation,
-        deltaCm: m.deltaCm
+        easeStatus
       };
     });
 
-    const summaryExplanation = [
-      `Primary body dimensions align closest with ${bodyMatchedSize} in ${chart.brandName}.`,
-      fitShiftReason,
+    const driverGarmentCm = recommendedRow.garment && recommendedRow.garment[primaryDriver.metric];
+    const driverEaseCm = driverGarmentCm ? Math.round((driverGarmentCm - primaryDriver.bodyCm) * 10) / 10 : null;
+    const driverLabel = Charts.MEASUREMENT_LIMITS_CM[primaryDriver.metric]?.label || primaryDriver.metric;
+
+    const summaryParts = [
+      `Recommended ${recommendedRow.size} in ${fitPref.label} for ${spec.label} (${chart.brandName}).`,
+      driverGarmentCm
+        ? `At ${fromCm(primaryDriver.bodyCm, unit)} ${unit} ${driverLabel.toLowerCase()}, your target ${fitPref.label} garment measurement is ~${fromCm(primaryDriver.targetGarmentCm, unit)} ${unit} (+${fromCm(primaryDriver.easeWindow[1], unit)} ${unit} ease). Size ${recommendedRow.size} measures ${fromCm(driverGarmentCm, unit)} ${unit} (${driverEaseCm >= 0 ? '+' : ''}${fromCm(driverEaseCm, unit)} ${unit} ease).`
+        : '',
+      confidenceReason,
       ...discrepancyNotes
-    ].filter(Boolean).join(' ');
+    ].filter(Boolean);
 
     return {
       ok: true,
       recommendedSize: recommendedRow.size,
-      bodyMatchedSize,
       alternativeSize,
+      fitConfidence,
+      confidenceReason,
       status,
       gender,
       category: spec,
       fitPreference: fitPref,
       garmentEase: {
         metric: primaryDriver.metric,
-        standardEaseCm: standardEase,
-        targetEaseCm: desiredEase,
-        targetGarmentDisplay: `${fromCm(targetGarmentDimCm, unit)} ${unit}`,
-        chartGarmentDisplay: currentRowGarmentMidCm ? `${fromCm(currentRowGarmentMidCm, unit)} ${unit}` : 'N/A'
+        minEaseCm: primaryDriver.easeWindow[0],
+        targetEaseCm: primaryDriver.easeWindow[1],
+        maxEaseCm: primaryDriver.easeWindow[2],
+        actualEaseCm: driverEaseCm,
+        targetGarmentDisplay: `${fromCm(primaryDriver.targetGarmentCm, unit)} ${unit}`,
+        actualGarmentDisplay: driverGarmentCm ? `${fromCm(driverGarmentCm, unit)} ${unit}` : 'N/A'
       },
       unit,
       chartSource: {
@@ -442,10 +512,11 @@
         isEstimate: Boolean(chart.isEstimate)
       },
       internationalEquivalents: recommendedRow.intl || {},
+      fitBreakdown,
       measurementsComparison,
       discrepancyNotes,
-      explanation: summaryExplanation,
-      brandDifferenceNote: 'International letter and numerical tags vary significantly across retailers due to proprietary fit blocks, vanity sizing, and fabric elastane content. Compare garment centimeter ranges when switching brands.',
+      explanation: summaryParts.join(' '),
+      brandDifferenceNote: 'Actual garment measurements differ across brands and fit silhouettes. SizeOnce compares your body dimensions plus fit-specific ease directly against each chart rather than using fixed letter conversions.',
       warnings: validation.warnings,
       chartRows: rows
     };

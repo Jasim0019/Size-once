@@ -245,38 +245,45 @@
           <div class="ff-step-block">
             <div class="ff-step-header">
               <div>
-                <span class="micro-label">STEP 04 • DRAPE &amp; EASE ALLOWANCE</span>
-                <h2 class="ff-step-title">Fit Preference</h2>
+                <span class="micro-label">STEP 04 • GARMENT CUT &amp; FIT ALLOWANCE</span>
+                <h2 class="ff-step-title">Garment Cut / Fit Preference</h2>
               </div>
             </div>
 
-            <div class="ff-fit-grid" role="radiogroup" aria-label="Select Fit Preference">
+            <div class="ff-fit-grid" role="radiogroup" aria-label="Select Fit Type">
               <label class="ff-fit-option">
                 <input type="radio" name="ff-fit" value="slim">
                 <span class="ff-fit-card">
                   <strong>Slim Fit</strong>
-                  <span>Closer tailoring, minimal excess fabric</span>
+                  <span>Close body silhouette with minimal excess ease</span>
                 </span>
               </label>
               <label class="ff-fit-option">
                 <input type="radio" name="ff-fit" value="regular" checked>
                 <span class="ff-fit-card">
                   <strong>Regular Fit</strong>
-                  <span>Standard balanced daily pattern ease</span>
+                  <span>Standard balanced daily allowance</span>
                 </span>
               </label>
               <label class="ff-fit-option">
                 <input type="radio" name="ff-fit" value="relaxed">
                 <span class="ff-fit-card">
                   <strong>Relaxed Fit</strong>
-                  <span>Extra chest &amp; torso breathing room</span>
+                  <span>Extra chest &amp; torso room for soft drape</span>
+                </span>
+              </label>
+              <label class="ff-fit-option">
+                <input type="radio" name="ff-fit" value="loose">
+                <span class="ff-fit-card">
+                  <strong>Loose Fit</strong>
+                  <span>Generous wide drape &amp; high airflow ease</span>
                 </span>
               </label>
               <label class="ff-fit-option">
                 <input type="radio" name="ff-fit" value="oversized">
                 <span class="ff-fit-card">
                   <strong>Oversized Fit</strong>
-                  <span>Boxy drape with generous layering volume</span>
+                  <span>Maximum boxy volume &amp; dropped shoulders</span>
                 </span>
               </label>
             </div>
@@ -315,14 +322,23 @@
             </div>
 
             <div class="ff-result-meta-col">
-              <span id="ff-res-status-pill" class="ff-status-pill"></span>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
+                <span id="ff-res-confidence" class="ff-confidence-badge">High Confidence</span>
+                <span id="ff-res-status-pill" class="ff-status-pill"></span>
+              </div>
               <div class="ff-meta-line"><strong>Category:</strong> <span id="ff-res-category"></span></div>
-              <div class="ff-meta-line"><strong>Preferred Fit:</strong> <span id="ff-res-fit"></span></div>
+              <div class="ff-meta-line"><strong>Selected Fit:</strong> <span id="ff-res-fit"></span></div>
               <div class="ff-meta-line"><strong>Chart Basis:</strong> <span id="ff-res-chart-name"></span></div>
             </div>
           </div>
 
           <div id="ff-res-warnings" class="ff-error-banner" hidden></div>
+
+          <!-- Cross-Fit Breakdown (Same Person Across Cuts) -->
+          <div class="ff-result-block">
+            <span class="micro-label">YOUR SIZE ACROSS DIFFERENT FIT CUTS (CLICK TO COMPARE)</span>
+            <div id="ff-res-fit-breakdown" class="ff-fit-breakdown-grid"></div>
+          </div>
 
           <!-- International Size Equivalents -->
           <div class="ff-result-block">
@@ -339,7 +355,8 @@
                   <tr>
                     <th>Dimension</th>
                     <th>Your Body</th>
-                    <th>Chart Range</th>
+                    <th>Garment Spec</th>
+                    <th>Measured Ease</th>
                     <th>Metric Match</th>
                     <th>Status</th>
                   </tr>

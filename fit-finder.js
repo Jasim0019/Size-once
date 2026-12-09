@@ -314,6 +314,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const val = e.target.value.trim();
         state.measurements[fk] = val === '' ? '' : Engine.toCm(parseFloat(val), state.unit);
         clearFieldError(fk);
+        if (state.lastResult && val !== '') runCalculation(false);
       });
       input.addEventListener('focus', (e) => {
         selectMeasurementGuide(e.target.dataset.field);
@@ -349,7 +350,13 @@ document.addEventListener('DOMContentLoaded', () => {
   function populateChartSelect() {
     if (!chartSelect) return;
     const prev = chartSelect.value || state.selectedChartId;
-    chartSelect.innerHTML = '<option value="standard">Standard Documented Baseline (ISO / ASTM / BIS Reference)</option>';
+    chartSelect.innerHTML = `
+      <option value="standard">Standard Documented Baseline (ISO / ASTM / BIS Reference)</option>
+      <option value="block:tailored:ZARA">Illustrative Brand — Zara Tailored Block</option>
+      <option value="block:athletic:H&M">Illustrative Brand — H&amp;M Fitted Athletic Block</option>
+      <option value="block:oversized:BRAND C">Illustrative Brand — Oversized Boxy Streetwear Block</option>
+      <option value="block:classic:CLASSIC HERITAGE">Illustrative Brand — Generous Classic Heritage Block</option>
+    `;
 
     const matchingCustom = state.customCharts.filter(
       (c) => c.is_active !== false && (c.category === state.category || c.category === 'all') && (c.gender === state.gender || c.gender === 'unisex')
@@ -358,7 +365,7 @@ document.addEventListener('DOMContentLoaded', () => {
     matchingCustom.forEach((c) => {
       const opt = document.createElement('option');
       opt.value = c.id;
-      opt.textContent = `${c.brand_name} (${c.gender.toUpperCase()} Brand Chart)`;
+      opt.textContent = `${c.brand_name} (${c.gender.toUpperCase()} Official Chart)`;
       chartSelect.appendChild(opt);
     });
 
@@ -392,8 +399,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const fp = Charts.FIT_PREFERENCES[state.fitPreference];
     if (fp) {
       const spec = Charts.CATEGORY_SPECS[state.category];
-      const totalEase = Math.max(0, spec.baseGarmentEaseCm + fp.easeDeltaCm);
-      fitDescEl.textContent = `${fp.description} Target garment chest/torso allowance for ${spec.label}: ~${totalEase} cm (${Engine.fromCm(totalEase, 'in')} in).`;
+      const groupTable = Charts.FIT_EASE_BY_GROUP[spec.easeGroup] || Charts.FIT_EASE_BY_GROUP.upper_knit;
+      const fitEase = groupTable[state.fitPreference] || groupTable.regular;
+      const mainEase = fitEase.chest || fitEase.waist || [6, 8.5, 11];
+      fitDescEl.textContent = `${fp.description} Recommended ease for ${spec.label}: +${mainEase[0]} to +${mainEase[2]} cm (+${Engine.fromCm(mainEase[0], 'in')} to +${Engine.fromCm(mainEase[2], 'in')} in) over body.`;
     }
   }
 
@@ -486,6 +495,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const elCat = document.getElementById('ff-res-category');
     const elFit = document.getElementById('ff-res-fit');
     const elAlt = document.getElementById('ff-res-alt');
+    const elConfidence = document.getElementById('ff-res-confidence');
     const elStatusPill = document.getElementById('ff-res-status-pill');
     const elChartName = document.getElementById('ff-res-chart-name');
     const elChartSource = document.getElementById('ff-res-chart-source');
@@ -497,18 +507,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (elSize) elSize.textContent = res.recommendedSize;
     if (elCat) elCat.textContent = `${res.gender.toUpperCase()} • ${res.category.label}`;
-    if (elFit) elFit.textContent = `${res.fitPreference.label} (Target ease: ~${res.garmentEase.targetEaseCm} cm)`;
-    if (elAlt) elAlt.textContent = res.alternativeSize ? `Alternative Size: ${res.alternativeSize}` : 'Single clear size match';
+    if (elFit) {
+      elFit.textContent = `${res.fitPreference.label} (Target ease: +${Engine.fromCm(res.garmentEase.minEaseCm, res.unit)} to +${Engine.fromCm(res.garmentEase.maxEaseCm, res.unit)} ${res.unit})`;
+    }
+    if (elAlt) {
+      elAlt.textContent = res.alternativeSize
+        ? `Alternative Size: ${res.alternativeSize} (${res.confidenceReason})`
+        : res.confidenceReason;
+    }
+
+    if (elConfidence) {
+      const conf = res.fitConfidence || 'Medium';
+      elConfidence.textContent = `Fit Confidence: ${conf}`;
+      elConfidence.className = `ff-confidence-badge is-${conf.toLowerCase()}`;
+    }
 
     const statusLabels = {
-      exact_match: 'Within Standard Chart Range',
-      between_sizes: 'Between Sizes — Verify Fit Preference',
-      discrepancy_adjusted: 'Multi-Metric Split Adjusted',
-      below_chart: 'Estimate (Below Chart Minimum)',
-      above_chart: 'Estimate (Above Chart Maximum)'
+      exact_match: 'Within Ease Window',
+      between_sizes: 'Between Two Sizes',
+      discrepancy_adjusted: 'Dimension Split Adjusted',
+      below_chart: 'Below Chart Estimate',
+      above_chart: 'Above Chart Estimate'
     };
     if (elStatusPill) {
-      elStatusPill.textContent = `${res.chartSource.isEstimate ? 'Standard Estimate • ' : 'Brand Chart • '}${statusLabels[res.status] || ''}`;
+      elStatusPill.textContent = `${res.chartSource.isEstimate ? 'Reference • ' : 'Official Chart • '}${statusLabels[res.status] || ''}`;
     }
 
     if (elChartName) elChartName.textContent = res.chartSource.brandName;
@@ -523,6 +545,29 @@ document.addEventListener('DOMContentLoaded', () => {
       } else {
         elWarnings.hidden = true;
       }
+    }
+
+    const elFitBreakdown = document.getElementById('ff-res-fit-breakdown');
+    if (elFitBreakdown && Array.isArray(res.fitBreakdown)) {
+      elFitBreakdown.innerHTML = res.fitBreakdown.map((fb) => `
+        <button type="button" class="ff-fit-break-card ${fb.isSelected ? 'is-selected' : ''}" data-fit-switch="${escapeHtml(fb.id)}" aria-pressed="${fb.isSelected ? 'true' : 'false'}">
+          <span class="micro-label">${escapeHtml(fb.label)}</span>
+          <strong class="ff-fit-break-size">${escapeHtml(fb.size)}</strong>
+          <span class="ff-fit-break-note">${escapeHtml(fb.shortRule)}</span>
+        </button>
+      `).join('');
+
+      elFitBreakdown.querySelectorAll('.ff-fit-break-card').forEach((cardBtn) => {
+        cardBtn.addEventListener('click', () => {
+          const nextFit = cardBtn.dataset.fitSwitch;
+          state.fitPreference = nextFit;
+          fitRadios.forEach((r) => {
+            r.checked = r.value === nextFit;
+          });
+          updateFitDescription();
+          runCalculation(false);
+        });
+      });
     }
 
     if (elIntlGrid) {
@@ -546,9 +591,10 @@ document.addEventListener('DOMContentLoaded', () => {
         <tr>
           <td><strong>${escapeHtml(m.label)}</strong></td>
           <td>${escapeHtml(m.bodyValueDisplay)}</td>
-          <td>${escapeHtml(m.recommendedRangeDisplay)}</td>
+          <td>${escapeHtml(m.garmentValueDisplay)}</td>
+          <td>${escapeHtml(m.actualEaseDisplay)}</td>
           <td><span class="ff-table-size-pill">${escapeHtml(m.individualSize)}</span></td>
-          <td>${escapeHtml(formatRelationText(m.relation, m.deltaCm, res.unit))}</td>
+          <td>${escapeHtml(m.easeStatus)}</td>
         </tr>
       `).join('');
     }
@@ -569,13 +615,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (chartModalSource) chartModalSource.textContent = chart.source;
 
     const spec = Charts.CATEGORY_SPECS[state.category];
-    const cols = [...spec.requiredFields, ...spec.optionalFields].filter((c) => chart.rows.some((r) => Array.isArray(r[c])));
+    const cols = [...spec.requiredFields, ...spec.optionalFields].filter((c) => chart.rows.some((r) => (r.garment && r.garment[c] !== undefined) || Array.isArray(r[c])));
 
-    const headerCells = cols.map((c) => `<th>${escapeHtml(Charts.MEASUREMENT_LIMITS_CM[c]?.label || c)} (${state.unit})</th>`).join('');
+    const headerCells = cols.map((c) => `<th>Garment ${escapeHtml(Charts.MEASUREMENT_LIMITS_CM[c]?.label || c)} (${state.unit})</th>`).join('');
     const rowsHtml = chart.rows.map((r) => {
       const metricCells = cols.map((c) => {
-        if (!Array.isArray(r[c])) return '<td>—</td>';
-        return `<td>${Engine.fromCm(r[c][0], state.unit)}–${Engine.fromCm(r[c][1], state.unit)}</td>`;
+        const gVal = r.garment && r.garment[c];
+        if (gVal !== undefined && gVal !== null) {
+          const rangeText = Array.isArray(r[c]) ? ` <span style="color:var(--text-muted);font-size:0.75rem;">(body ${Engine.fromCm(r[c][0], state.unit)}–${Engine.fromCm(r[c][1], state.unit)})</span>` : '';
+          return `<td><strong>${Engine.fromCm(Number(gVal), state.unit)}</strong>${rangeText}</td>`;
+        }
+        if (Array.isArray(r[c])) {
+          return `<td>${Engine.fromCm(r[c][0], state.unit)}–${Engine.fromCm(r[c][1], state.unit)}</td>`;
+        }
+        return '<td>—</td>';
       }).join('');
       const isRec = state.lastResult && state.lastResult.recommendedSize === r.size;
       return `
@@ -845,6 +898,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       renderMeasurementInputs();
       updateFitDescription();
+      if (state.lastResult) runCalculation(false);
     });
   });
 
@@ -853,6 +907,7 @@ document.addEventListener('DOMContentLoaded', () => {
       state.category = e.target.value;
       renderMeasurementInputs();
       updateFitDescription();
+      if (state.lastResult) runCalculation(false);
     });
   }
 
@@ -1004,10 +1059,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Initialize UI
+  // Initialize UI & Run Initial Measurement-Based Recommendation
   populateCategories();
   renderMeasurementInputs();
   updateFitDescription();
   selectMeasurementGuide('chest');
   initSupabaseIntegration();
+  runCalculation(false);
 });

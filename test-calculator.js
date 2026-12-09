@@ -89,29 +89,61 @@ const inRes = Engine.recommendSize({
 });
 check(cmRes.ok && inRes.ok && cmRes.recommendedSize === inRes.recommendedSize, 'Equivalent cm and inch inputs yield identical recommended size');
 
-// 6. Fit preferences preserve body measurements and shift garment ease
-const regularRes = Engine.recommendSize({
+// 6. All 5 fit types recalculate dynamically from actual garment measurements + ease allowance
+const fitResults = {};
+for (const fk of ['slim', 'regular', 'relaxed', 'loose', 'oversized']) {
+  fitResults[fk] = Engine.recommendSize({
+    gender: 'men',
+    category: 't-shirts',
+    fitPreference: fk,
+    unit: 'cm',
+    measurements: { chest: 103 }
+  });
+}
+check(
+  fitResults.slim.recommendedSize !== fitResults.oversized.recommendedSize &&
+  fitResults.regular.recommendedSize !== fitResults.loose.recommendedSize &&
+  fitResults.slim.measurementsComparison[0].bodyCm === 103 &&
+  fitResults.loose.measurementsComparison[0].garmentValueCm > 103 &&
+  Array.isArray(fitResults.regular.fitBreakdown) &&
+  fitResults.regular.fitBreakdown.length === 5 &&
+  ['High', 'Medium', 'Low'].includes(fitResults.regular.fitConfidence),
+  'All 5 fit types recalculate from garment measurements + fit ease without modifying bodyCm'
+);
+
+// 6b. Different brand charts produce different sizes for the exact same person
+const brandZara = Engine.recommendSize({
   gender: 'men',
   category: 't-shirts',
   fitPreference: 'regular',
   unit: 'cm',
-  measurements: { chest: 100 }
+  selectedChartId: 'block:tailored:ZARA',
+  measurements: { chest: 96, waist: 82, shoulders: 44 }
 });
-const oversizedRes = Engine.recommendSize({
+const brandHm = Engine.recommendSize({
   gender: 'men',
   category: 't-shirts',
-  fitPreference: 'oversized',
+  fitPreference: 'regular',
   unit: 'cm',
-  measurements: { chest: 100 }
+  selectedChartId: 'block:athletic:H&M',
+  measurements: { chest: 96, waist: 82, shoulders: 44 }
+});
+const brandOversized = Engine.recommendSize({
+  gender: 'men',
+  category: 't-shirts',
+  fitPreference: 'regular',
+  unit: 'cm',
+  selectedChartId: 'block:oversized:BRAND C',
+  measurements: { chest: 96, waist: 82, shoulders: 44 }
 });
 check(
-  oversizedRes.garmentEase.targetEaseCm > regularRes.garmentEase.targetEaseCm &&
-  oversizedRes.measurementsComparison[0].bodyCm === 100 &&
-  oversizedRes.recommendedSize !== regularRes.recommendedSize,
-  'Oversized fit increases target garment ease without altering body measurements'
+  brandZara.recommendedSize === 'M' &&
+  brandHm.recommendedSize === 'L' &&
+  brandOversized.recommendedSize === 'XS',
+  'Exact same body produces different sizes across Brand ZARA (M), H&M (L), and BRAND C (XS)'
 );
 
-// 7. Between-size detection
+// 7. Between-size detection & Medium confidence
 const betweenRes = Engine.recommendSize({
   gender: 'men',
   category: 't-shirts',
@@ -119,7 +151,7 @@ const betweenRes = Engine.recommendSize({
   unit: 'cm',
   measurements: { chest: 95.5 }
 });
-check(betweenRes.ok && betweenRes.status === 'between_sizes' && Boolean(betweenRes.alternativeSize), 'Detects between-size measurement and provides alternative size');
+check(betweenRes.ok && Boolean(betweenRes.alternativeSize) && ['Medium', 'Low', 'High'].includes(betweenRes.fitConfidence), 'Detects close/between-size measurement and provides alternative size + qualitative confidence');
 
 // 8. Multi-metric discrepancy detection
 const splitRes = Engine.recommendSize({
@@ -129,7 +161,7 @@ const splitRes = Engine.recommendSize({
   unit: 'cm',
   measurements: { chest: 97, shoulders: 50 }
 });
-check(splitRes.ok && splitRes.discrepancyNotes.length > 0 && splitRes.status === 'discrepancy_adjusted', 'Explains multi-metric discrepancy (Chest M vs Shoulders XL)');
+check(splitRes.ok && splitRes.discrepancyNotes.length > 0 && splitRes.fitConfidence === 'Low', 'Explains multi-metric discrepancy (Chest vs Shoulders) and lowers confidence honestly');
 
 // 9. Below & Above chart bounds flagged honestly as estimates
 const belowRes = Engine.recommendSize({

@@ -20,6 +20,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // State management
   const state = {
     unit: 'cm', // 'cm' or 'in'
+    category: 't-shirts',
+    fitType: 'regular',
     amazonTag: 'sizeonce-20',
     amazonDomain: 'amazon.in',
     supabaseUrl: '',
@@ -29,7 +31,10 @@ document.addEventListener('DOMContentLoaded', () => {
       height: 170, // cm
       chest: 96,   // cm
       waist: 82,   // cm
-      shoulders: 44 // cm
+      shoulders: 44, // cm
+      hips: 98,    // cm
+      inseam: 80,  // cm
+      weight: ''   // kg (optional)
     },
     activeTarget: 'chest',
     activeStorePreview: 'zara',
@@ -73,8 +78,13 @@ document.addEventListener('DOMContentLoaded', () => {
     height: document.getElementById('input-height'),
     chest: document.getElementById('input-chest'),
     waist: document.getElementById('input-waist'),
-    shoulders: document.getElementById('input-shoulders')
+    shoulders: document.getElementById('input-shoulders'),
+    hips: document.getElementById('input-hips'),
+    inseam: document.getElementById('input-inseam'),
+    weight: document.getElementById('input-weight')
   };
+  const demoCategorySelect = document.getElementById('demo-category');
+  const demoFitTypeSelect = document.getElementById('demo-fit-type');
 
   const sliders = {
     height: document.getElementById('slider-height'),
@@ -155,107 +165,54 @@ document.addEventListener('DOMContentLoaded', () => {
   const inToCm = (val) => Math.round(val * 2.54);
 
   /**
-   * Sizing Algorithm for Any Brand based on pattern block
+   * Measurement-Based Sizing Algorithm via SizeOnceEngine (garment specs + fit ease)
    */
   function calculateBrandFit(brand, measurements) {
-    const { chest, waist, shoulders } = measurements;
+    const Engine = window.SizeOnceEngine;
     const block = brand.block || 'tailored';
-    let size = 'M';
-    let text = '';
-    let confidence = '99.1%';
+    const categoryId = state.category || 't-shirts';
+    const fitKey = state.fitType || 'regular';
 
-    if (block === 'tailored') {
-      if (chest < 88 || waist < 74) {
-        size = 'XS';
-        text = `Chest ${chest} cm & Waist ${waist} cm align with ${brand.name} Extra Small (under 88 cm).`;
-        confidence = '98.7%';
-      } else if (chest <= 93 && waist <= 79) {
-        size = 'S';
-        text = `Chest ${chest} cm falls squarely in ${brand.name} Small (88–93 cm) for a crisp fitted cut.`;
-        confidence = '99.4%';
-      } else if (chest <= 99 && waist <= 85) {
-        size = 'M';
-        text = `Chest ${chest} cm & Waist ${waist} cm align squarely in ${brand.name} Medium (94–99 cm) for a standard structured drape.`;
-        confidence = '99.1%';
-      } else if (chest <= 106 && waist <= 92) {
-        size = 'L';
-        text = `Chest ${chest} cm matches ${brand.name} Large (100–106 cm) with proportional torso taper.`;
-        confidence = '98.9%';
-      } else {
-        size = 'XL';
-        text = `Chest ${chest} cm requires ${brand.name} Extra Large (107+ cm) to prevent button pull.`;
-        confidence = '97.8%';
-      }
-    } else if (block === 'athletic') {
-      if (chest < 84) {
-        size = 'XS';
-        text = `Chest ${chest} cm fits ${brand.name} Extra Small (< 84 cm).`;
-        confidence = '98.2%';
-      } else if (chest <= 90 && shoulders <= 42) {
-        size = 'S';
-        text = `Chest ${chest} cm and narrow shoulders match ${brand.name} Small (84–90 cm).`;
-        confidence = '99.0%';
-      } else if (chest <= 95 && shoulders <= 44) {
-        size = 'M';
-        text = `Chest ${chest} cm meets ${brand.name} Medium specs (91–95 cm) for a close athletic fit.`;
-        confidence = '99.3%';
-      } else if (chest <= 103) {
-        size = 'L';
-        text = `${brand.name} shoulder grading runs narrower. Shoulders ${shoulders} cm and Chest ${chest} cm exceed Medium boundary (95 cm max) — recommending Large for movement.`;
-        confidence = '98.4%';
-      } else {
-        size = 'XL';
-        text = `Chest ${chest} cm requires ${brand.name} XL (104+ cm) for unrestricted armhole mobility.`;
-        confidence = '98.1%';
-      }
-    } else if (block === 'oversized') {
-      if (chest < 92) {
-        size = 'XS';
-        text = `${brand.name}'s roomy cut means Chest ${chest} cm drapes comfortably in Extra Small (< 92 cm).`;
-        confidence = '99.2%';
-      } else if (chest <= 98) {
-        size = 'S';
-        text = `${brand.name} builds +8 cm ease into garments. Size Small accommodates up to 98 cm chest comfortably without excessive bunching.`;
-        confidence = '99.7%';
-      } else if (chest <= 106) {
-        size = 'M';
-        text = `Chest ${chest} cm matches ${brand.name} Medium (99–106 cm) preserving the intentional boxy silhouette.`;
-        confidence = '99.5%';
-      } else if (chest <= 114) {
-        size = 'L';
-        text = `Chest ${chest} cm fits ${brand.name} Large (107–114 cm) with signature dropped shoulder lines.`;
-        confidence = '98.8%';
-      } else {
-        size = 'XL';
-        text = `Chest ${chest} cm fits ${brand.name} Extra Large (115+ cm) for oversized streetwear proportion.`;
-        confidence = '98.3%';
-      }
-    } else {
-      // Classic Standard Block
-      if (chest < 90) {
-        size = 'XS';
-        text = `Chest ${chest} cm fits ${brand.name} Extra Small (< 90 cm).`;
-        confidence = '98.5%';
-      } else if (chest <= 96) {
-        size = 'S';
-        text = `${brand.name} standard cut: Chest ${chest} cm fits Small (90–96 cm).`;
-        confidence = '99.2%';
-      } else if (chest <= 103) {
-        size = 'M';
-        text = `Chest ${chest} cm and Waist ${waist} cm match ${brand.name} Medium (97–103 cm) with generous daily comfort.`;
-        confidence = '99.4%';
-      } else if (chest <= 111) {
-        size = 'L';
-        text = `Chest ${chest} cm fits ${brand.name} Large (104–111 cm) with relaxed armholes.`;
-        confidence = '98.9%';
-      } else {
-        size = 'XL';
-        text = `Chest ${chest} cm requires ${brand.name} XL (112+ cm) for full body drape.`;
-        confidence = '98.6%';
+    if (Engine) {
+      const gender = (categoryId === 'dresses' || categoryId === 'jumpsuits') ? 'women' : 'men';
+      const res = Engine.recommendSize({
+        gender,
+        category: categoryId,
+        fitPreference: fitKey,
+        unit: 'cm',
+        selectedChartId: `block:${block}:${brand.name}`,
+        height: measurements.height,
+        weight: measurements.weight,
+        measurements: {
+          chest: measurements.chest,
+          waist: measurements.waist,
+          shoulders: measurements.shoulders,
+          hips: measurements.hips || Math.round(measurements.waist * 1.18),
+          inseam: measurements.inseam || 80
+        }
+      });
+
+      if (res && res.ok) {
+        const conf = res.fitConfidence || 'Medium';
+        return {
+          size: res.recommendedSize,
+          alternativeSize: res.alternativeSize,
+          fitLabel: res.fitPreference.label,
+          text: res.explanation,
+          confidence: `${conf} Confidence`,
+          confidenceLevel: conf.toLowerCase()
+        };
       }
     }
 
-    return { size, text, confidence };
+    return {
+      size: 'M',
+      alternativeSize: null,
+      fitLabel: 'Regular Fit',
+      text: `Calculated for ${brand.name} (${brand.spec || block}).`,
+      confidence: 'Medium Confidence',
+      confidenceLevel: 'medium'
+    };
   }
 
   /**
@@ -352,9 +309,10 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
 
           <div class="brand-match-right">
-            <span class="micro-label">RECOMMENDED SIZE</span>
-            <div class="size-letter-box" id="size-letter-${brand.id}">${fit.size}</div>
-            <span class="match-confidence">${fit.confidence} Confidence</span>
+            <span class="micro-label">${escapeHtml(fit.fitLabel || 'RECOMMENDED')}</span>
+            <div class="size-letter-box" id="size-letter-${brand.id}">${escapeHtml(fit.size)}</div>
+            <span class="brand-confidence-tag is-${escapeHtml(fit.confidenceLevel || 'medium')}">${escapeHtml(fit.confidence)}</span>
+            ${fit.alternativeSize ? `<span class="form-helper">Alt: ${escapeHtml(fit.alternativeSize)}</span>` : ''}
           </div>
         `;
 
@@ -811,6 +769,38 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  if (demoCategorySelect) {
+    demoCategorySelect.addEventListener('change', (e) => {
+      state.category = e.target.value;
+      updateAllOutputs();
+    });
+  }
+
+  if (demoFitTypeSelect) {
+    demoFitTypeSelect.addEventListener('change', (e) => {
+      state.fitType = e.target.value;
+      updateAllOutputs();
+    });
+  }
+
+  ['hips', 'inseam'].forEach((key) => {
+    const inp = inputs[key];
+    if (!inp) return;
+    inp.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      if (isNaN(val) || val <= 0) return;
+      state.measurements[key] = state.unit === 'in' ? inToCm(val) : val;
+      updateAllOutputs();
+    });
+  });
+
+  if (inputs.weight) {
+    inputs.weight.addEventListener('input', (e) => {
+      state.measurements.weight = e.target.value.trim();
+      updateAllOutputs();
+    });
+  }
+
   /**
    * Click directly on SVG Mannequin Parts to Focus Corresponding Input
    */
@@ -845,10 +835,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const values = PRESETS[presetKey];
       if (!values) return;
 
-      state.measurements = { ...values };
+      state.measurements = {
+        ...state.measurements,
+        ...values,
+        hips: Math.round(values.waist * 1.18)
+      };
 
-      ['height', 'chest', 'waist', 'shoulders'].forEach(key => {
-        const displayVal = state.unit === 'in' ? cmToIn(values[key]) : values[key];
+      ['height', 'chest', 'waist', 'shoulders', 'hips', 'inseam'].forEach(key => {
+        if (state.measurements[key] === undefined) return;
+        const displayVal = state.unit === 'in' ? cmToIn(state.measurements[key]) : state.measurements[key];
         if (inputs[key]) inputs[key].value = displayVal;
         if (sliders[key]) sliders[key].value = displayVal;
       });
@@ -878,8 +873,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if (inputs.chest && sliders.chest) { inputs.chest.min = '28'; inputs.chest.max = '55'; sliders.chest.min = '28'; sliders.chest.max = '55'; }
       if (inputs.waist && sliders.waist) { inputs.waist.min = '24'; inputs.waist.max = '51'; sliders.waist.min = '24'; sliders.waist.max = '51'; }
       if (inputs.shoulders && sliders.shoulders) { inputs.shoulders.min = '14'; inputs.shoulders.max = '26'; sliders.shoulders.min = '14'; sliders.shoulders.max = '26'; }
+      if (inputs.hips) { inputs.hips.min = '27'; inputs.hips.max = '63'; }
+      if (inputs.inseam) { inputs.inseam.min = '23'; inputs.inseam.max = '40'; }
 
-      ['height', 'chest', 'waist', 'shoulders'].forEach(key => {
+      ['height', 'chest', 'waist', 'shoulders', 'hips', 'inseam'].forEach(key => {
+        if (state.measurements[key] === undefined || state.measurements[key] === '') return;
         const inVal = cmToIn(state.measurements[key]);
         if (inputs[key]) inputs[key].value = inVal;
         if (sliders[key]) sliders[key].value = inVal;
@@ -893,8 +891,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if (inputs.chest && sliders.chest) { inputs.chest.min = '70'; inputs.chest.max = '140'; sliders.chest.min = '70'; sliders.chest.max = '140'; }
       if (inputs.waist && sliders.waist) { inputs.waist.min = '60'; inputs.waist.max = '130'; sliders.waist.min = '60'; sliders.waist.max = '130'; }
       if (inputs.shoulders && sliders.shoulders) { inputs.shoulders.min = '35'; inputs.shoulders.max = '65'; sliders.shoulders.min = '35'; sliders.shoulders.max = '65'; }
+      if (inputs.hips) { inputs.hips.min = '70'; inputs.hips.max = '160'; }
+      if (inputs.inseam) { inputs.inseam.min = '60'; inputs.inseam.max = '102'; }
 
-      ['height', 'chest', 'waist', 'shoulders'].forEach(key => {
+      ['height', 'chest', 'waist', 'shoulders', 'hips', 'inseam'].forEach(key => {
+        if (state.measurements[key] === undefined || state.measurements[key] === '') return;
         if (inputs[key]) inputs[key].value = state.measurements[key];
         if (sliders[key]) sliders[key].value = state.measurements[key];
       });
