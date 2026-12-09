@@ -100,7 +100,7 @@
 
       <div class="header-actions">
         <button type="button" class="btn-cloud-sync" id="ff-btn-cloud-settings" title="Supabase Project Settings">Cloud Settings</button>
-        <button type="button" class="btn-primary-sm" id="ff-btn-open-auth">Sign In</button>
+        <button type="button" class="btn-primary-sm" id="ff-btn-open-auth">Login</button>
         <button type="button" class="btn-cloud-sync" id="ff-btn-signout" hidden>Sign Out</button>
         <button type="button" class="mobile-menu-btn" id="mobile-menu-toggle" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="Toggle navigation menu">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
@@ -561,34 +561,44 @@
     </div>
   </div>
 
-  <!-- Supabase Auth Sign In / Sign Up Modal -->
+  <!-- Supabase Email + Password Login Modal -->
   <div id="ff-auth-modal" class="supabase-modal-backdrop" aria-hidden="true">
     <div class="supabase-modal-card card" role="dialog" aria-labelledby="ff-auth-title">
       <div class="modal-header">
         <div>
-          <span class="micro-label">PRIVATE PROFILE ACCOUNT</span>
-          <h3 id="ff-auth-title" class="modal-title">Sign In or Create Account</h3>
-          <p class="modal-desc">Only you can access, update, or delete your private saved measurement profiles.</p>
+          <span class="micro-label">ACCOUNT ACCESS</span>
+          <h3 id="ff-auth-title" class="modal-title">Login to SizeOnce</h3>
+          <p class="modal-desc" id="ff-auth-subtitle">Enter your email and password to access your private saved measurement profiles.</p>
         </div>
         <button type="button" class="btn-modal-close" id="ff-btn-close-auth" aria-label="Close auth modal">✕</button>
       </div>
 
-      <div class="converter-tabs" style="margin-bottom: 14px;">
-        <button type="button" class="converter-tab-btn ff-auth-tab active" data-mode="signin">Sign In</button>
-        <button type="button" class="converter-tab-btn ff-auth-tab" data-mode="signup">Create Account</button>
+      <div class="converter-tabs" id="ff-auth-tabs" style="margin-bottom: 16px;" role="tablist" aria-label="Account Action Mode">
+        <button type="button" class="converter-tab-btn ff-auth-tab active" data-mode="signin">Login</button>
+        <button type="button" class="converter-tab-btn ff-auth-tab" data-mode="signup">New User</button>
+        <button type="button" class="converter-tab-btn ff-auth-tab" data-mode="reset">Forgot Password</button>
       </div>
 
-      <form id="ff-auth-form" class="supabase-config-form">
-        <div class="calc-field">
+      <form id="ff-auth-form" class="supabase-config-form" autocomplete="off">
+        <div class="calc-field" id="ff-auth-email-field">
           <label for="ff-auth-email">Email</label>
-          <input type="email" id="ff-auth-email" class="calc-input" placeholder="you@domain.com" required>
+          <input type="email" id="ff-auth-email" name="sizeonce_login_user" class="calc-input" placeholder="you@domain.com" autocomplete="off" required>
         </div>
-        <div class="calc-field">
-          <label for="ff-auth-password">Password (min 6 chars)</label>
-          <input type="password" id="ff-auth-password" class="calc-input" minlength="6" required>
+        <div class="calc-field" id="ff-auth-password-field">
+          <div class="ff-auth-label-row">
+            <label for="ff-auth-password" id="ff-auth-password-label">Password</label>
+            <button type="button" class="ff-auth-link-btn" id="ff-btn-forgot-password">Forgot password?</button>
+          </div>
+          <input type="password" id="ff-auth-password" name="sizeonce_login_secret" class="calc-input" placeholder="Enter your password" minlength="6" autocomplete="new-password" required>
         </div>
-        <button type="submit" id="ff-auth-submit" class="btn-cta-submit">Sign In</button>
+
+        <button type="submit" id="ff-auth-submit" class="btn-cta-submit">Login</button>
         <p id="ff-auth-feedback" class="form-helper" role="alert"></p>
+
+        <div class="ff-auth-switch-row" id="ff-auth-switch-row">
+          <span id="ff-auth-switch-prompt">New to SizeOnce?</span>
+          <button type="button" class="ff-auth-link-btn" id="ff-btn-auth-switch">Create New User</button>
+        </div>
       </form>
     </div>
   </div>

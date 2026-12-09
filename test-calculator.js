@@ -214,8 +214,17 @@ check(customMatch.ok && customMatch.recommendedSize === 'L' && customMatch.chart
 // 11. Security & SEO check for admin-charts & frontend files
 const adminHtml = fs.readFileSync(path.join(__dirname, 'admin-charts.html'), 'utf8');
 const sitemap = fs.readFileSync(path.join(__dirname, 'sitemap.xml'), 'utf8');
+const ffJs = fs.readFileSync(path.join(__dirname, 'fit-finder.js'), 'utf8');
+const adminJs = fs.readFileSync(path.join(__dirname, 'admin-charts.js'), 'utf8');
+const schemaSql = fs.readFileSync(path.join(__dirname, 'supabase-schema.sql'), 'utf8');
 check(adminHtml.includes('noindex, nofollow'), 'admin-charts.html has noindex, nofollow');
 check(!sitemap.includes('admin-charts'), 'admin-charts is excluded from sitemap.xml');
+check(
+  ffJs.includes("AUTHORIZED_ADMIN_EMAIL = 'shaikjasim412@gmail.com'") &&
+  adminJs.includes("AUTHORIZED_ADMIN_EMAIL = 'shaikjasim412@gmail.com'") &&
+  schemaSql.includes("lower(COALESCE(auth.jwt() ->> 'email', '')) = 'shaikjasim412@gmail.com'"),
+  'Admin Size Charts strictly restricted to shaikjasim412@gmail.com in UI and RLS'
+);
 
 const allJs = ['app.js', 'pages.js', 'sizing-charts.js', 'sizing-engine.js', 'fit-finder.js', 'admin-charts.js']
   .map((f) => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');

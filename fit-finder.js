@@ -668,6 +668,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (url && key && window.supabase) {
       try {
         state.supabaseClient = window.supabase.createClient(url, key);
+        state.supabaseClient.auth.onAuthStateChange((event) => {
+          if (event === 'PASSWORD_RECOVERY') {
+            openAuthWithMode('update_password');
+            showToast('Verified reset link. Enter your new password below.');
+          }
+        });
         checkAuthSession();
         loadActiveBrandCharts();
       } catch (err) {
@@ -692,16 +698,27 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  const AUTHORIZED_ADMIN_EMAIL = 'shaikjasim412@gmail.com';
+
   async function checkAdminRole() {
     state.isAdmin = false;
     if (!state.supabaseClient || !state.user) return;
+    const userEmail = (state.user.email || '').trim().toLowerCase();
+    if (userEmail !== AUTHORIZED_ADMIN_EMAIL) {
+      state.isAdmin = false;
+      return;
+    }
     try {
       const { data } = await state.supabaseClient
         .from('admin_users')
-        .select('user_id')
+        .select('user_id, email')
         .eq('user_id', state.user.id)
         .maybeSingle();
-      state.isAdmin = Boolean(data && data.user_id);
+      state.isAdmin = Boolean(
+        data &&
+        data.user_id &&
+        (data.email || '').trim().toLowerCase() === AUTHORIZED_ADMIN_EMAIL
+      );
     } catch (e) {
       state.isAdmin = false;
     }
@@ -732,8 +749,19 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
     if (btnOpenAuthModal) btnOpenAuthModal.hidden = Boolean(state.user);
-    if (btnSignOut) btnSignOut.hidden = !state.user;
-    if (adminPortalLink) adminPortalLink.hidden = !state.isAdmin;
+    if (btnSignOut) {
+      btnSignOut.hidden = !state.user;
+      btnSignOut.style.display = state.user ? 'inline-flex' : 'none';
+    }
+    if (adminPortalLink) {
+      const showAdmin = Boolean(
+        state.isAdmin &&
+        state.user &&
+        (state.user.email || '').trim().toLowerCase() === AUTHORIZED_ADMIN_EMAIL
+      );
+      adminPortalLink.hidden = !showAdmin;
+      adminPortalLink.style.display = showAdmin ? 'inline-flex' : 'none';
+    }
   }
 
   async function saveCurrentProfile() {
@@ -751,10 +779,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!state.user) {
       showToast('Sign in to save private measurements to your profile.');
-      if (authModal) {
-        authModal.classList.add('is-open');
-        authModal.setAttribute('aria-hidden', 'false');
-      }
+      openAuthWithMode('signin');
       return;
     }
 
@@ -958,61 +983,220 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  if (btnOpenAuthModal && authModal) {
-    btnOpenAuthModal.addEventListener('click', () => {
-      if (!state.supabaseClient) {
-        showToast('Connect Supabase Project URL & Anon Key first.');
-        if (sbSettingsModal) {
-          sbSettingsModal.classList.add('is-open');
-          sbSettingsModal.setAttribute('aria-hidden', 'false');
-        }
-        return;
+  const authTitleEl = document.getElementById('ff-auth-title');
+  const authSubtitleEl = document.getElementById('ff-auth-subtitle');
+  const authTabsWrap = document.getElementById('ff-auth-tabs');
+  const authEmailField = document.getElementById('ff-auth-email-field');
+  const authPasswordField = document.getElementById('ff-auth-password-field');
+  const authPasswordLabel = document.getElementById('ff-auth-password-label');
+  const authEmailInput = document.getElementById('ff-auth-email');
+  const authPasswordInput = document.getElementById('ff-auth-password');
+  const btnForgotPassword = document.getElementById('ff-btn-forgot-password');
+  const authSwitchRow = document.getElementById('ff-auth-switch-row');
+  const authSwitchPrompt = document.getElementById('ff-auth-switch-prompt');
+  const btnAuthSwitch = document.getElementById('ff-btn-auth-switch');
+
+  function clearAuthInputs() {
+    if (authEmailInput && document.activeElement !== authEmailInput) {
+      authEmailInput.value = '';
+    }
+    if (authPasswordInput && document.activeElement !== authPasswordInput) {
+      authPasswordInput.value = '';
+    }
+  }
+  clearAuthInputs();
+  setTimeout(clearAuthInputs, 60);
+
+  function setAuthMode(mode) {
+    if (['signup', 'reset', 'update_password'].includes(mode)) {
+      authMode = mode;
+    } else {
+      authMode = 'signin';
+    }
+
+    if (authTabsWrap) authTabsWrap.hidden = authMode === 'update_password';
+    authModeTabs.forEach((t) => t.classList.toggle('active', t.dataset.mode === authMode));
+
+    const showEmail = authMode !== 'update_password';
+    const showPassword = authMode !== 'reset';
+
+    if (authEmailField) authEmailField.hidden = !showEmail;
+    if (authEmailInput) {
+      authEmailInput.required = showEmail;
+      authEmailInput.disabled = !showEmail;
+    }
+
+    if (authPasswordField) authPasswordField.hidden = !showPassword;
+    if (authPasswordInput) {
+      authPasswordInput.required = showPassword;
+      authPasswordInput.disabled = !showPassword;
+      authPasswordInput.autocomplete = 'new-password';
+      authPasswordInput.placeholder = authMode === 'update_password'
+        ? 'Enter new password (min 6 characters)'
+        : 'Enter your password';
+    }
+    if (authPasswordLabel) {
+      authPasswordLabel.textContent = authMode === 'update_password' ? 'New Password' : 'Password';
+    }
+
+    if (btnForgotPassword) btnForgotPassword.hidden = authMode !== 'signin';
+
+    if (authMode === 'signup') {
+      if (authTitleEl) authTitleEl.textContent = 'New User Registration';
+      if (authSubtitleEl) authSubtitleEl.textContent = 'Create a new account with your email and password to save private size profiles.';
+      if (authSubmitBtn) authSubmitBtn.textContent = 'Create Account & Login';
+      if (authSwitchRow) authSwitchRow.hidden = false;
+      if (authSwitchPrompt) authSwitchPrompt.textContent = 'Already have an account?';
+      if (btnAuthSwitch) btnAuthSwitch.textContent = 'Back to Login';
+    } else if (authMode === 'reset') {
+      if (authTitleEl) authTitleEl.textContent = 'Forgot Password';
+      if (authSubtitleEl) authSubtitleEl.textContent = 'Enter your registered email address and we will send a password reset link.';
+      if (authSubmitBtn) authSubmitBtn.textContent = 'Send Reset Link';
+      if (authSwitchRow) authSwitchRow.hidden = false;
+      if (authSwitchPrompt) authSwitchPrompt.textContent = 'Remembered your password?';
+      if (btnAuthSwitch) btnAuthSwitch.textContent = 'Back to Login';
+    } else if (authMode === 'update_password') {
+      if (authTitleEl) authTitleEl.textContent = 'Set New Password';
+      if (authSubtitleEl) authSubtitleEl.textContent = 'Enter a new password for your SizeOnce account.';
+      if (authSubmitBtn) authSubmitBtn.textContent = 'Save New Password';
+      if (authSwitchRow) authSwitchRow.hidden = true;
+    } else {
+      if (authTitleEl) authTitleEl.textContent = 'Login to SizeOnce';
+      if (authSubtitleEl) authSubtitleEl.textContent = 'Enter your email and password to access your private saved measurement profiles.';
+      if (authSubmitBtn) authSubmitBtn.textContent = 'Login';
+      if (authSwitchRow) authSwitchRow.hidden = false;
+      if (authSwitchPrompt) authSwitchPrompt.textContent = 'New to SizeOnce?';
+      if (btnAuthSwitch) btnAuthSwitch.textContent = 'Create New User';
+    }
+
+    if (authFeedback) authFeedback.textContent = '';
+  }
+
+  function openAuthWithMode(mode) {
+    if (!state.supabaseClient) {
+      showToast('Connect Supabase Project URL & Anon Key first.');
+      if (sbSettingsModal) {
+        sbSettingsModal.classList.add('is-open');
+        sbSettingsModal.setAttribute('aria-hidden', 'false');
       }
+      return;
+    }
+    clearAuthInputs();
+    setAuthMode(mode);
+    if (authModal) {
       authModal.classList.add('is-open');
       authModal.setAttribute('aria-hidden', 'false');
+    }
+  }
+
+  if (btnOpenAuthModal) btnOpenAuthModal.addEventListener('click', () => openAuthWithMode('signin'));
+  if (btnForgotPassword) btnForgotPassword.addEventListener('click', () => setAuthMode('reset'));
+  if (btnAuthSwitch) {
+    btnAuthSwitch.addEventListener('click', () => {
+      setAuthMode(authMode === 'signin' ? 'signup' : 'signin');
     });
   }
+
+  authModeTabs.forEach((tab) => {
+    tab.addEventListener('click', () => setAuthMode(tab.dataset.mode));
+  });
+
   if (btnCloseAuthModal && authModal) {
     btnCloseAuthModal.addEventListener('click', () => {
+      clearAuthInputs();
       authModal.classList.remove('is-open');
       authModal.setAttribute('aria-hidden', 'true');
     });
   }
 
-  authModeTabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      authMode = tab.dataset.mode;
-      authModeTabs.forEach((t) => t.classList.toggle('active', t === tab));
-      if (authSubmitBtn) authSubmitBtn.textContent = authMode === 'signup' ? 'Create Account' : 'Sign In';
-    });
-  });
-
   if (authForm) {
     authForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!state.supabaseClient) return;
-      const email = document.getElementById('ff-auth-email').value.trim();
-      const password = document.getElementById('ff-auth-password').value;
-      if (authFeedback) authFeedback.textContent = 'Processing...';
+      const email = authEmailInput ? authEmailInput.value.trim() : '';
+      const password = authPasswordInput ? authPasswordInput.value : '';
 
-      const fn = authMode === 'signup'
-        ? state.supabaseClient.auth.signUp({ email, password })
-        : state.supabaseClient.auth.signInWithPassword({ email, password });
+      if (authMode === 'reset') {
+        if (!email) {
+          if (authFeedback) authFeedback.textContent = 'Please enter your email address.';
+          return;
+        }
+        if (authFeedback) authFeedback.textContent = 'Sending password reset link...';
+        const redirectTo = `${window.location.origin}/clothing-size-calculator`;
+        const { error } = await state.supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+        if (error) {
+          if (authFeedback) authFeedback.textContent = error.message;
+          return;
+        }
+        if (authPasswordInput) authPasswordInput.value = '';
+        if (authFeedback) {
+          authFeedback.textContent = `Password reset link sent to ${email}. Open the email link to set a new password.`;
+        }
+        showToast(`Reset link sent to ${email}`);
+        return;
+      }
 
-      const { data, error } = await fn;
+      if (authMode === 'update_password') {
+        if (!password || password.length < 6) {
+          if (authFeedback) authFeedback.textContent = 'New password must be at least 6 characters.';
+          return;
+        }
+        if (authFeedback) authFeedback.textContent = 'Updating password...';
+        const { error } = await state.supabaseClient.auth.updateUser({ password });
+        if (error) {
+          if (authFeedback) authFeedback.textContent = error.message;
+          return;
+        }
+        clearAuthInputs();
+        if (authModal) {
+          authModal.classList.remove('is-open');
+          authModal.setAttribute('aria-hidden', 'true');
+        }
+        showToast('Password updated successfully.');
+        await checkAuthSession();
+        return;
+      }
+
+      if (authMode === 'signup') {
+        if (authFeedback) authFeedback.textContent = 'Creating new account...';
+        const { data, error } = await state.supabaseClient.auth.signUp({ email, password });
+        if (error) {
+          if (authFeedback) authFeedback.textContent = error.message;
+          return;
+        }
+        if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          if (authFeedback) authFeedback.textContent = 'This email is already registered. Switch to the Login tab.';
+          return;
+        }
+        if (!data?.session) {
+          if (authFeedback) {
+            authFeedback.textContent = 'New user created! Disable "Confirm email" in Supabase Auth -> Sign In / Providers -> Email for immediate login, or confirm your email.';
+          }
+          return;
+        }
+        clearAuthInputs();
+        if (authModal) {
+          authModal.classList.remove('is-open');
+          authModal.setAttribute('aria-hidden', 'true');
+        }
+        showToast(`New user registered & logged in: ${email}`);
+        await checkAuthSession();
+        return;
+      }
+
+      if (authFeedback) authFeedback.textContent = 'Logging in...';
+      const { error } = await state.supabaseClient.auth.signInWithPassword({ email, password });
       if (error) {
         if (authFeedback) authFeedback.textContent = error.message;
         return;
       }
-      if (authMode === 'signup' && !data.session) {
-        if (authFeedback) authFeedback.textContent = 'Check your email to confirm your account, then sign in.';
-        return;
-      }
+
+      clearAuthInputs();
       if (authModal) {
         authModal.classList.remove('is-open');
         authModal.setAttribute('aria-hidden', 'true');
       }
-      showToast(`Signed in as ${email}`);
+      showToast(`Logged in as ${email}`);
       await checkAuthSession();
     });
   }
@@ -1021,6 +1205,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btnSignOut.addEventListener('click', async () => {
       if (!state.supabaseClient) return;
       await state.supabaseClient.auth.signOut();
+      clearAuthInputs();
       state.user = null;
       state.isAdmin = false;
       updateAuthUI();

@@ -152,6 +152,8 @@
         }[m]));
       }
 
+      const AUTHORIZED_ADMIN_EMAIL = 'shaikjasim412@gmail.com';
+
       async function verifyAdminAndLoad() {
         isAdmin = false;
         if (!supabaseClient) {
@@ -165,7 +167,7 @@
         currentUser = data?.session?.user || null;
 
         if (!currentUser) {
-          if (authStatus) authStatus.textContent = 'Sign in with an authorized administrator account.';
+          if (authStatus) authStatus.textContent = `Sign in with authorized admin email (${AUTHORIZED_ADMIN_EMAIL}).`;
           if (gateNotice) gateNotice.hidden = false;
           if (adminPanel) adminPanel.hidden = true;
           if (logoutBtn) logoutBtn.hidden = true;
@@ -174,16 +176,28 @@
 
         if (logoutBtn) logoutBtn.hidden = false;
 
+        const signedEmail = (currentUser.email || '').trim().toLowerCase();
+        if (signedEmail !== AUTHORIZED_ADMIN_EMAIL) {
+          if (authStatus) authStatus.textContent = `Access denied for ${currentUser.email}. Admin Size Charts is restricted exclusively to ${AUTHORIZED_ADMIN_EMAIL}.`;
+          if (gateNotice) gateNotice.hidden = false;
+          if (adminPanel) adminPanel.hidden = true;
+          return;
+        }
+
         const { data: adminRow } = await supabaseClient
           .from('admin_users')
           .select('user_id, email')
           .eq('user_id', currentUser.id)
           .maybeSingle();
 
-        isAdmin = Boolean(adminRow && adminRow.user_id);
+        isAdmin = Boolean(
+          adminRow &&
+          adminRow.user_id &&
+          (adminRow.email || '').trim().toLowerCase() === AUTHORIZED_ADMIN_EMAIL
+        );
 
         if (!isAdmin) {
-          if (authStatus) authStatus.textContent = `Signed in as ${currentUser.email} — access denied. Only authorized accounts in public.admin_users can manage official charts.`;
+          if (authStatus) authStatus.textContent = `Signed in as ${currentUser.email} — pending public.admin_users authorization in Supabase SQL Editor.`;
           if (gateNotice) gateNotice.hidden = false;
           if (adminPanel) adminPanel.hidden = true;
           return;
@@ -285,17 +299,42 @@
         });
       }
 
+      const adminLoginFeedback = document.getElementById('admin-login-feedback');
+      const adminEmailInput = document.getElementById('admin-email');
+      const adminPasswordInput = document.getElementById('admin-password');
+
+      function clearAdminLoginInputs() {
+        if (adminEmailInput && document.activeElement !== adminEmailInput) {
+          adminEmailInput.value = '';
+        }
+        if (adminPasswordInput && document.activeElement !== adminPasswordInput) {
+          adminPasswordInput.value = '';
+        }
+      }
+      clearAdminLoginInputs();
+      setTimeout(clearAdminLoginInputs, 60);
+
       if (loginForm) {
         loginForm.addEventListener('submit', async (e) => {
           e.preventDefault();
           if (!supabaseClient) return;
-          const email = document.getElementById('admin-email').value.trim();
-          const password = document.getElementById('admin-password').value;
+          const email = adminEmailInput ? adminEmailInput.value.trim() : '';
+          const password = adminPasswordInput ? adminPasswordInput.value : '';
+          if (email.toLowerCase() !== AUTHORIZED_ADMIN_EMAIL) {
+            const msg = `Access denied. Only ${AUTHORIZED_ADMIN_EMAIL} can log into Admin Size Charts.`;
+            if (adminLoginFeedback) adminLoginFeedback.textContent = msg;
+            if (authStatus) authStatus.textContent = msg;
+            return;
+          }
+          if (adminLoginFeedback) adminLoginFeedback.textContent = 'Logging in...';
           const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
           if (error) {
+            if (adminLoginFeedback) adminLoginFeedback.textContent = error.message;
             if (authStatus) authStatus.textContent = error.message;
             return;
           }
+          clearAdminLoginInputs();
+          if (adminLoginFeedback) adminLoginFeedback.textContent = '';
           await verifyAdminAndLoad();
         });
       }
@@ -304,6 +343,7 @@
         logoutBtn.addEventListener('click', async () => {
           if (!supabaseClient) return;
           await supabaseClient.auth.signOut();
+          clearAdminLoginInputs();
           currentUser = null;
           isAdmin = false;
           await verifyAdminAndLoad();

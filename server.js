@@ -55,11 +55,7 @@ const server = http.createServer((req, res) => {
     'Referrer-Policy': 'strict-origin-when-cross-origin'
   };
 
-  if (ext === '.css' || ext === '.js') {
-    headers['Cache-Control'] = 'public, max-age=86400';
-  } else {
-    headers['Cache-Control'] = 'no-cache';
-  }
+  headers['Cache-Control'] = 'no-cache';
 
   fs.readFile(filePath, (err, content) => {
     if (err) {

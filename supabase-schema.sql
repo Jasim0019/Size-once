@@ -165,8 +165,12 @@ CREATE POLICY "Public can view active size charts and admins can view all"
   ON public.size_charts FOR SELECT
   USING (
     is_active = true
-    OR EXISTS (
-      SELECT 1 FROM public.admin_users a WHERE a.user_id = auth.uid()
+    OR (
+      lower(COALESCE(auth.jwt() ->> 'email', '')) = 'shaikjasim412@gmail.com'
+      AND EXISTS (
+        SELECT 1 FROM public.admin_users a
+        WHERE a.user_id = auth.uid() AND lower(a.email) = 'shaikjasim412@gmail.com'
+      )
     )
   );
 
@@ -174,8 +178,10 @@ DROP POLICY IF EXISTS "Only authorized admins can insert size charts" ON public.
 CREATE POLICY "Only authorized admins can insert size charts"
   ON public.size_charts FOR INSERT
   WITH CHECK (
-    EXISTS (
-      SELECT 1 FROM public.admin_users a WHERE a.user_id = auth.uid()
+    lower(COALESCE(auth.jwt() ->> 'email', '')) = 'shaikjasim412@gmail.com'
+    AND EXISTS (
+      SELECT 1 FROM public.admin_users a
+      WHERE a.user_id = auth.uid() AND lower(a.email) = 'shaikjasim412@gmail.com'
     )
   );
 
@@ -183,13 +189,17 @@ DROP POLICY IF EXISTS "Only authorized admins can update size charts" ON public.
 CREATE POLICY "Only authorized admins can update size charts"
   ON public.size_charts FOR UPDATE
   USING (
-    EXISTS (
-      SELECT 1 FROM public.admin_users a WHERE a.user_id = auth.uid()
+    lower(COALESCE(auth.jwt() ->> 'email', '')) = 'shaikjasim412@gmail.com'
+    AND EXISTS (
+      SELECT 1 FROM public.admin_users a
+      WHERE a.user_id = auth.uid() AND lower(a.email) = 'shaikjasim412@gmail.com'
     )
   )
   WITH CHECK (
-    EXISTS (
-      SELECT 1 FROM public.admin_users a WHERE a.user_id = auth.uid()
+    lower(COALESCE(auth.jwt() ->> 'email', '')) = 'shaikjasim412@gmail.com'
+    AND EXISTS (
+      SELECT 1 FROM public.admin_users a
+      WHERE a.user_id = auth.uid() AND lower(a.email) = 'shaikjasim412@gmail.com'
     )
   );
 
@@ -197,8 +207,10 @@ DROP POLICY IF EXISTS "Only authorized admins can delete size charts" ON public.
 CREATE POLICY "Only authorized admins can delete size charts"
   ON public.size_charts FOR DELETE
   USING (
-    EXISTS (
-      SELECT 1 FROM public.admin_users a WHERE a.user_id = auth.uid()
+    lower(COALESCE(auth.jwt() ->> 'email', '')) = 'shaikjasim412@gmail.com'
+    AND EXISTS (
+      SELECT 1 FROM public.admin_users a
+      WHERE a.user_id = auth.uid() AND lower(a.email) = 'shaikjasim412@gmail.com'
     )
   );
 

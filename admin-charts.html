@@ -71,19 +71,20 @@
           </div>
 
           <div class="card seo-card">
-            <span class="micro-label">STEP 2 • ADMINISTRATOR SIGN-IN</span>
-            <h2>Sign in with an Admin Account</h2>
-            <p>Only authenticated users listed in PostgreSQL <code>public.admin_users</code> are permitted to publish, edit, enable/disable, or delete size charts.</p>
-            <form id="admin-login-form" class="supabase-config-form">
+            <span class="micro-label">STEP 2 • ADMINISTRATOR LOGIN</span>
+            <h2>Login with Email &amp; Password</h2>
+            <p>Only authorized accounts listed in PostgreSQL <code>public.admin_users</code> can publish, edit, enable/disable, or delete size charts.</p>
+            <form id="admin-login-form" class="supabase-config-form" autocomplete="off">
               <div class="calc-field">
-                <label for="admin-email">Admin Email</label>
-                <input type="email" id="admin-email" class="calc-input" placeholder="shaikjasim412@gmail.com" required>
+                <label for="admin-email">Email</label>
+                <input type="email" id="admin-email" name="sizeonce_admin_user" class="calc-input" placeholder="Enter authorized admin email" autocomplete="off" required>
               </div>
               <div class="calc-field">
                 <label for="admin-password">Password</label>
-                <input type="password" id="admin-password" class="calc-input" required>
+                <input type="password" id="admin-password" name="sizeonce_admin_secret" class="calc-input" placeholder="Enter your password" autocomplete="new-password" required>
               </div>
-              <button type="submit" class="btn-cta-submit">Sign In as Admin</button>
+              <button type="submit" class="btn-cta-submit">Login</button>
+              <p id="admin-login-feedback" class="form-helper" role="alert"></p>
             </form>
           </div>
         </div>
